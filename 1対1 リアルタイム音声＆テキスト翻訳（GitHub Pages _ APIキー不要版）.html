@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1対1 リアルタイム音声＆テキスト翻訳（APIキー不要）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Hiragino Sans"', '"Noto Sans JP"', '"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 録音中のパルスリングアニメーション */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      70% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    .recording-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 1rem;
+      background-color: #ef4444;
+      animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      z-index: 0;
+    }
+
+    /* 波形バーアニメーション */
+    @keyframes wave {
+      0%, 100% { height: 5px; }
+      50% { height: 18px; }
+    }
+    .wave-bar {
+      width: 3.5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: #f87171;
+      animation: wave 0.85s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    /* 翻訳中ドットアニメーション */
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; }
+      40% { opacity: 1; }
+    }
+    .dot-1 { animation: blink 1.2s infinite 0s; }
+    .dot-2 { animation: blink 1.2s infinite 0.2s; }
+    .dot-3 { animation: blink 1.2s infinite 0.4s; }
+
+    /* カスタムスクロールバー */
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-[100dvh] flex flex-col overflow-hidden">
+
+  <!-- ヘッダー（タイトル・言語選択・履歴操作） -->
+  <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 pt-2.5 pb-3 shrink-0 z-20">
+    <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
+      <!-- タイトル行 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-white shadow-md shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate text-white">1対1 リアルタイム翻訳</h1>
+            <p class="text-[11px] text-slate-400 truncate">🇹🇼 台湾華語 ・ 🇯🇵 日本語 ・ 🇺🇸 英語（APIキー不要）</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="exportTxtBtn" type="button" title="履歴をTXTでダウンロード"
+            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition active:scale-95">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">TXT出力</span>
+          </button>
+          <button id="clearBtn" type="button" title="履歴を全消去"
+            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-rose-950/70 text-slate-200 hover:text-rose-300 border border-slate-700/80 hover:border-rose-800/60 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span class="hidden sm:inline">全消去</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- UI上部：翻訳元（From） ⇄ 翻訳先（To） -->
+      <div class="flex items-center gap-2">
+        <div class="flex-1 min-w-0">
+          <label for="fromLangSelect" class="sr-only">翻訳元言語</label>
+          <select id="fromLangSelect"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer transition">
+            <option value="zh-TW">🇹🇼 台湾華語（繁體）</option>
+            <option value="ja-JP">🇯🇵 日本語</option>
+            <option value="en-US">🇺🇸 English</option>
+          </select>
+        </div>
+
+        <button id="swapLangBtn" type="button" aria-label="翻訳元と翻訳先を入れ替える" title="ワンタップ入れ替え"
+          class="shrink-0 w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 flex items-center justify-center transition active:scale-90">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+        </button>
+
+        <div class="flex-1 min-w-0">
+          <label for="toLangSelect" class="sr-only">翻訳先言語</label>
+          <select id="toLangSelect"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer transition">
+            <option value="ja-JP">🇯🇵 日本語</option>
+            <option value="zh-TW">🇹🇼 台湾華語（繁體）</option>
+            <option value="en-US">🇺🇸 English</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 警告・エラーバナー -->
+  <div id="alertBanner" class="hidden shrink-0 bg-amber-950/90 border-b border-amber-700/80 px-4 py-2.5">
+    <div class="max-w-3xl mx-auto flex items-start gap-2.5 text-amber-100 text-xs sm:text-sm">
+      <svg class="w-5 h-5 shrink-0 mt-0.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+      </svg>
+      <p id="alertText" class="flex-1 leading-relaxed"></p>
+      <button id="closeAlertBtn" type="button" class="text-amber-300 hover:text-white p-0.5" aria-label="閉じる">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- メイン：翻訳タイムライン -->
+  <main id="timeline" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-4">
+    <div class="max-w-3xl mx-auto space-y-3.5">
+
+      <!-- 初期ガイド -->
+      <div id="emptyState" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center shadow-lg mt-2">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-950/80 border border-emerald-800/50 text-emerald-400 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-white mb-1.5">言語を選んで話してください</h2>
+        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md mx-auto">
+          上部のドロップダウンで <strong class="text-slate-200">翻訳元</strong> と <strong class="text-slate-200">翻訳先</strong> を選び、<br />
+          下のマイクボタンを押して話すか、テキストを入力して翻訳します。
+        </p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2 text-[11px] text-slate-400">
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/60">GitHub Pages 対応</span>
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/60">APIキー不要</span>
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/60">履歴自動保存</span>
+        </div>
+      </div>
+
+      <!-- 確定済み翻訳カードコンテナ -->
+      <div id="messagesContainer" class="space-y-3"></div>
+
+      <!-- 音声認識中の暫定テキスト表示 -->
+      <div id="interimCard" class="hidden rounded-2xl border-2 border-dashed border-red-500/70 bg-red-950/20 p-3.5 transition-all">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="interimLangLabel" class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-300">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            認識中...
+          </span>
+          <div class="flex items-end gap-0.5 h-5" aria-hidden="true">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+        </div>
+        <p id="interimText" class="text-sm sm:text-base font-medium text-white leading-relaxed min-h-[1.5rem]"></p>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="bg-slate-100 text-slate-900 text-xs font-semibold px-4 py-2 rounded-full shadow-xl">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <!-- 全消去確認モーダル（confirm()不使用） -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-950/80 border border-rose-800/60 text-rose-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-bold text-white">履歴をすべて消去しますか？</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-5">
+        保存されているすべての翻訳履歴がブラウザ（localStorage）から削除されます。この操作は取り消せません。
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelClearBtn" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          キャンセル
+        </button>
+        <button id="confirmClearBtn" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow transition">
+          すべて消去する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- フッター：マイク & 常設の手入力・コピペ翻訳ボックス -->
+  <footer class="bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 sm:px-4 pt-3 pb-4 shrink-0 z-20">
+    <div class="max-w-3xl mx-auto flex flex-col gap-2.5">
+
+      <!-- マイクボタン ＋ 手入力テキストボックス ＋ 送信ボタン -->
+      <div class="flex items-end gap-2">
+        <div class="relative shrink-0">
+          <button id="micBtn" type="button" aria-label="音声入力を開始または停止" title="音声入力を開始 / 停止"
+            class="relative z-10 w-12 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg flex items-center justify-center transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            <svg id="micIcon" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+            <svg id="stopIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 flex items-end gap-2 bg-slate-950 border border-slate-700/80 focus-within:border-emerald-500 rounded-2xl px-3 py-2 transition">
+          <textarea id="manualInput" rows="1" placeholder="テキストを入力または貼り付け..."
+            class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 resize-none max-h-28 focus:outline-none leading-relaxed"></textarea>
+          <button id="sendBtn" type="button" aria-label="翻訳して送信"
+            class="shrink-0 w-9 h-9 rounded-xl bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center transition active:scale-95">
+            <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ステータス・自動読み上げON/OFF・標準/高感度切替 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-slate-400">
+        <span id="statusText" class="truncate flex-1 min-w-[120px]">待機中: マイクまたは入力欄から翻訳できます</span>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- 自動読み上げ ON/OFF -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950/90 border border-slate-800 px-2 py-1 rounded-lg">
+            <span class="text-[10px] font-medium text-slate-300">自動再生</span>
+            <input id="autoSpeakToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="relative w-7 h-4 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 transition-colors">
+              <div class="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-3"></div>
+            </div>
+          </label>
+
+          <!-- 感度切替（標準 / 高感度） -->
+          <div class="inline-flex items-center bg-slate-950/90 border border-slate-800 rounded-lg p-0.5" role="group" aria-label="音声認識の感度">
+            <button type="button" data-sensitivity="normal"
+              class="sensitivity-btn px-2 py-0.5 rounded-md text-[10px] font-semibold transition">
+              標準
+            </button>
+            <button type="button" data-sensitivity="high"
+              class="sensitivity-btn px-2 py-0.5 rounded-md text-[10px] font-semibold transition">
+              高感度
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      // ==========================================
+      // 1. 言語定義・定数
+      // ==========================================
+      const LANGS = {
+        'zh-TW': {
+          code: 'zh-TW',
+          apiCode: 'zh-TW',
+          flag: '🇹🇼',
+          label: '台湾華語',
+          badgeClass: 'bg-emerald-950/90 text-emerald-300 border-emerald-800/70'
+        },
+        'ja-JP': {
+          code: 'ja-JP',
+          apiCode: 'ja',
+          flag: '🇯🇵',
+          label: '日本語',
+          badgeClass: 'bg-sky-950/90 text-sky-300 border-sky-800/70'
+        },
+        'en-US': {
+          code: 'en-US',
+          apiCode: 'en',
+          flag: '🇺🇸',
+          label: '英語',
+          badgeClass: 'bg-violet-950/90 text-violet-300 border-violet-800/70'
+        }
+      };
+
+      const SENSITIVITY_CONFIG = {
+        normal: { label: '標準', commitDelay: 1500, restartDelay: 250 },
+        high: { label: '高感度', commitDelay: 800, restartDelay: 80 }
+      };
+
+      const STORAGE_HISTORY_KEY = 'simple_1to1_translator_history_v2';
+      const STORAGE_SETTINGS_KEY = 'simple_1to1_translator_settings_v2';
+
+      // ==========================================
+      // 2. DOM 要素の取得
+      // ==========================================
+      const fromLangSelect = document.getElementById('fromLangSelect');
+      const toLangSelect = document.getElementById('toLangSelect');
+      const swapLangBtn = document.getElementById('swapLangBtn');
+      const micBtn = document.getElementById('micBtn');
+      const micIcon = document.getElementById('micIcon');
+      const stopIcon = document.getElementById('stopIcon');
+      const manualInput = document.getElementById('manualInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+      const sensitivityBtns = document.querySelectorAll('.sensitivity-btn');
+      const statusText = document.getElementById('statusText');
+      const exportTxtBtn = document.getElementById('exportTxtBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const confirmModal = document.getElementById('confirmModal');
+      const cancelClearBtn = document.getElementById('cancelClearBtn');
+      const confirmClearBtn = document.getElementById('confirmClearBtn');
+      const timeline = document.getElementById('timeline');
+      const emptyState = document.getElementById('emptyState');
+      const messagesContainer = document.getElementById('messagesContainer');
+      const interimCard = document.getElementById('interimCard');
+      const interimLangLabel = document.getElementById('interimLangLabel');
+      const interimText = document.getElementById('interimText');
+      const alertBanner = document.getElementById('alertBanner');
+      const alertText = document.getElementById('alertText');
+      const closeAlertBtn = document.getElementById('closeAlertBtn');
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+
+      // ==========================================
+      // 3. 状態管理
+      // ==========================================
+      let fromLang = 'zh-TW';
+      let toLang = 'ja-JP';
+      let sensitivity = 'high';
+      let historyRecords = [];
+      let toastTimer = null;
+
+      // 音声認識ステート
+      const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isRecording = false;
+      let userRequestedStop = true;
+      let hasFatalError = false;
+      let restartTimer = null;
+      let interimDebounceTimer = null;
+      let lastInterimText = '';
+      let lastCommittedText = '';
+      let lastCommittedAt = 0;
+
+      // ==========================================
+      // 4. ユーティリティ関数
+      // ==========================================
+      function showAlert(message) {
+        alertText.textContent = message;
+        alertBanner.classList.remove('hidden');
+      }
+
+      function hideAlert() {
+        alertBanner.classList.add('hidden');
+      }
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      function formatTime(date = new Date()) {
+        return date.toLocaleString('ja-JP', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+      }
+
+      function scrollToBottom() {
+        requestAnimationFrame(() => {
+          timeline.scrollTop = timeline.scrollHeight;
+        });
+      }
+
+      function autoResizeTextarea() {
+        manualInput.style.height = 'auto';
+        manualInput.style.height = Math.min(manualInput.scrollHeight, 112) + 'px';
+      }
+
+      function isInsecureContextForMic() {
+        const protocol = window.location.protocol;
+        return protocol === 'content:' || protocol === 'file:' || window.isSecureContext === false;
+      }
+
+      function copyTextToClipboard(text) {
+        if (!text) return;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.top = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        try {
+          const ok = document.execCommand('copy');
+          showToast(ok ? 'コピーしました' : 'コピーに失敗しました');
+        } catch (err) {
+          showToast('コピーに失敗しました');
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+
+      function speakText(text, langCode) {
+        if (!('speechSynthesis' in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = langCode;
+          utterance.rate = 1.0;
+
+          const voices = window.speechSynthesis.getVoices();
+          const exact = voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase());
+          const partial = voices.find(v => v.lang.toLowerCase().startsWith(langCode.split('-')[0].toLowerCase()));
+          if (exact) utterance.voice = exact;
+          else if (partial) utterance.voice = partial;
+
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('TTS Error:', err);
+        }
+      }
+
+      // ==========================================
+      // 5. localStorage 保存・復元
+      // ==========================================
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(historyRecords));
+        } catch (err) {
+          console.warn('History save failed:', err);
+        }
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) historyRecords = parsed;
+        } catch (err) {
+          historyRecords = [];
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify({
+            fromLang,
+            toLang,
+            sensitivity,
+            autoSpeak: autoSpeakToggle.checked
+          }));
+        } catch (err) {
+          console.warn('Settings save failed:', err);
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+          if (!raw) return;
+          const s = JSON.parse(raw);
+          if (s.fromLang && LANGS[s.fromLang]) fromLang = s.fromLang;
+          if (s.toLang && LANGS[s.toLang]) toLang = s.toLang;
+          if (fromLang === toLang) {
+            toLang = fromLang === 'ja-JP' ? 'zh-TW' : 'ja-JP';
+          }
+          if (s.sensitivity === 'normal' || s.sensitivity === 'high') {
+            sensitivity = s.sensitivity;
+          }
+          if (typeof s.autoSpeak === 'boolean') {
+            autoSpeakToggle.checked = s.autoSpeak;
+          }
+        } catch (err) {
+          console.warn('Settings load failed:', err);
+        }
+      }
+
+      // ==========================================
+      // 6. 無料公開翻訳API（APIキー不要・CORS対応＋フォールバック）
+      // ==========================================
+      async function translateFreeApi(text, srcCode, dstCode) {
+        const srcApi = LANGS[srcCode].apiCode;
+        const dstApi = LANGS[dstCode].apiCode;
+        const encoded = encodeURIComponent(text);
+
+        // 第1候補：MyMemory Translated API（APIキー不要・CORS対応）
+        try {
+          const url = `https://api.mymemory.translated.net/get?q=${encoded}&langpair=${encodeURIComponent(srcApi)}|${encodeURIComponent(dstApi)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`MyMemory HTTP ${res.status}`);
+          const data = await res.json();
+          const translated = data?.responseData?.translatedText;
+          if (translated && !translated.includes('MYMEMORY WARNING')) {
+            return translated.trim();
+          }
+          throw new Error('MyMemory invalid response');
+        } catch (primaryErr) {
+          console.warn('MyMemory API failed, trying fallback:', primaryErr);
+        }
+
+        // 第2候補（フォールバック）：Google翻訳 公開エンドポイント
+        try {
+          const fbUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(srcApi)}&tl=${encodeURIComponent(dstApi)}&dt=t&q=${encoded}`;
+          const fbRes = await fetch(fbUrl);
+          if (!fbRes.ok) throw new Error(`Fallback HTTP ${fbRes.status}`);
+          const fbData = await fbRes.json();
+          if (Array.isArray(fbData) && Array.isArray(fbData[0])) {
+            const joined = fbData[0].map(item => item[0]).join('').trim();
+            if (joined) return joined;
+          }
+          throw new Error('Fallback invalid response');
+        } catch (fbErr) {
+          console.error('All translation APIs failed:', fbErr);
+          throw fbErr;
+        }
+      }
+
+      // ==========================================
+      // 7. カード描画 & 翻訳実行
+      // ==========================================
+      function renderCard(record, scroll = true) {
+        emptyState.classList.add('hidden');
+        const srcCfg = LANGS[record.fromLang] || LANGS['zh-TW'];
+        const dstCfg = LANGS[record.toLang] || LANGS['ja-JP'];
+
+        const card = document.createElement('div');
+        card.id = `card-${record.id}`;
+        card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-md transition-all';
+
+        const translatedHtml = record.loading
+          ? `<span class="text-sm font-normal text-slate-400">翻訳中<span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span></span>`
+          : escapeHtml(record.translatedText);
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${srcCfg.badgeClass}">${srcCfg.flag} ${srcCfg.label}</span>
+              <span class="text-slate-500 text-xs">→</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${dstCfg.badgeClass}">${dstCfg.flag} ${dstCfg.label}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] text-slate-500 hidden sm:inline">${escapeHtml(record.time)}</span>
+              <button type="button" data-action="delete" data-id="${record.id}" title="この履歴を削除"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-950/50 transition active:scale-90">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 原文 -->
+          <p class="text-sm text-slate-300 leading-relaxed break-words mb-2.5">${escapeHtml(record.originalText)}</p>
+
+          <!-- 訳文 -->
+          <div class="border-t border-slate-800/80 pt-2.5 flex items-start justify-between gap-2">
+            <p class="flex-1 min-w-0 text-base sm:text-lg font-bold text-white leading-relaxed break-words">${translatedHtml}</p>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-action="speak" data-id="${record.id}" title="訳文を再生" ${record.loading ? 'disabled' : ''}
+                class="p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-slate-800 disabled:opacity-40 transition active:scale-90">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+              </button>
+              <button type="button" data-action="copy" data-id="${record.id}" title="訳文をコピー" ${record.loading ? 'disabled' : ''}
+                class="p-2 rounded-xl text-slate-400 hover:text-sky-400 hover:bg-slate-800 disabled:opacity-40 transition active:scale-90">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        messagesContainer.appendChild(card);
+        if (scroll) scrollToBottom();
+      }
+
+      async function processTranslation(rawText, srcCode, dstCode) {
+        const text = (rawText || '').trim();
+        if (!text) return;
+
+        const recordId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const record = {
+          id: recordId,
+          time: formatTime(),
+          fromLang: srcCode,
+          toLang: dstCode,
+          originalText: text,
+          translatedText: '',
+          loading: true
+        };
+
+        historyRecords.push(record);
+        renderCard(record, true);
+
+        try {
+          const translated = await translateFreeApi(text, srcCode, dstCode);
+          record.translatedText = translated;
+          hideAlert();
+        } catch (err) {
+          record.translatedText = '（※ 翻訳を取得できませんでした。通信環境をご確認ください）';
+          showAlert('翻訳APIの呼び出しに失敗しました。ネットワーク接続をご確認いただくか、少し時間を置いてから再度お試しください。');
+        } finally {
+          record.loading = false;
+          const oldCard = document.getElementById(`card-${recordId}`);
+          if (oldCard) oldCard.remove();
+          renderCard(record, true);
+          saveHistory();
+
+          if (autoSpeakToggle.checked && !record.translatedText.startsWith('（※')) {
+            speakText(record.translatedText, dstCode);
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. UI 更新関数
+      // ==========================================
+      function updateLangUI() {
+        fromLangSelect.value = fromLang;
+        toLangSelect.value = toLang;
+        manualInput.placeholder = `${LANGS[fromLang].label}を入力または貼り付け...`;
+        if (!isRecording) {
+          statusText.textContent = `${LANGS[fromLang].flag} ${LANGS[fromLang].label} → ${LANGS[toLang].flag} ${LANGS[toLang].label}`;
+          statusText.classList.remove('text-red-400');
+        }
+      }
+
+      function updateSensitivityUI() {
+        sensitivityBtns.forEach(btn => {
+          const key = btn.dataset.sensitivity;
+          btn.className = 'sensitivity-btn px-2 py-0.5 rounded-md text-[10px] font-semibold transition';
+          if (key === sensitivity) {
+            btn.classList.add(key === 'high' ? 'bg-emerald-600' : 'bg-sky-600', 'text-white', 'shadow-sm');
+          } else {
+            btn.classList.add('text-slate-400', 'hover:text-slate-200');
+          }
+        });
+      }
+
+      function updateRecordingUI(recording) {
+        isRecording = recording;
+        if (recording) {
+          micBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'focus:ring-emerald-400');
+          micBtn.classList.add('bg-red-500', 'hover:bg-red-400', 'focus:ring-red-400', 'recording-ring');
+          micIcon.classList.add('hidden');
+          stopIcon.classList.remove('hidden');
+          statusText.textContent = `録音中: ${LANGS[fromLang].flag} ${LANGS[fromLang].label} を聞き取り中...`;
+          statusText.classList.add('text-red-400');
+        } else {
+          micBtn.classList.remove('bg-red-500', 'hover:bg-red-400', 'focus:ring-red-400', 'recording-ring');
+          micBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'focus:ring-emerald-400');
+          micIcon.classList.remove('hidden');
+          stopIcon.classList.add('hidden');
+          interimCard.classList.add('hidden');
+          interimText.textContent = '';
+          updateLangUI();
+        }
+      }
+
+      // ==========================================
+      // 9. 音声認識制御（安全な再生成・InvalidStateError防止）
+      // ==========================================
+      function clearRestartTimer() {
+        if (restartTimer) {
+          clearTimeout(restartTimer);
+          restartTimer = null;
+        }
+      }
+
+      function clearInterimDebounce() {
+        if (interimDebounceTimer) {
+          clearTimeout(interimDebounceTimer);
+          interimDebounceTimer = null;
+        }
+      }
+
+      function commitTranscript(rawText) {
+        const cleaned = (rawText || '').trim();
+        if (!cleaned) return;
+        const now = Date.now();
+        if (cleaned === lastCommittedText && now - lastCommittedAt < 2000) return;
+        lastCommittedText = cleaned;
+        lastCommittedAt = now;
+        lastInterimText = '';
+        interimCard.classList.add('hidden');
+        interimText.textContent = '';
+        processTranslation(cleaned, fromLang, toLang);
+      }
+
+      function cleanupRecognitionInstance() {
+        if (recognition) {
+          recognition.onstart = null;
+          recognition.onresult = null;
+          recognition.onerror = null;
+          recognition.onend = null;
+          try {
+            recognition.abort();
+          } catch (e) {
+            try { recognition.stop(); } catch (_) {}
+          }
+          recognition = null;
+        }
+      }
+
+      function startRecognitionSafe() {
+        clearRestartTimer();
+        clearInterimDebounce();
+
+        if (!SpeechRecognitionCtor) {
+          showAlert('お使いのブラウザは音声認識（Web Speech API）に対応していません。Google Chrome / Microsoft Edge / Safari をご利用いただくか、下部のテキスト入力から翻訳できます。');
+          return;
+        }
+
+        if (isInsecureContextForMic()) {
+          showAlert(`現在 ${window.location.protocol}// で開いているため、ブラウザのセキュリティ制限によりマイクが利用できません。HTTPS環境（GitHub Pagesなど）で開くか、下部のテキスト入力から翻訳できます。`);
+        }
+
+        cleanupRecognitionInstance();
+        userRequestedStop = false;
+        hasFatalError = false;
+
+        let rec;
+        try {
+          rec = new SpeechRecognitionCtor();
+        } catch (err) {
+          showAlert(`音声認識の初期化に失敗しました（${err.message}）。下部のテキスト入力をご利用ください。`);
+          updateRecordingUI(false);
+          return;
+        }
+
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.lang = fromLang;
+        recognition = rec;
+
+        rec.onstart = () => {
+          hideAlert();
+          updateRecordingUI(true);
+        };
+
+        rec.onresult = (event) => {
+          let interimTranscript = '';
+          let gotFinal = false;
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            const transcript = result[0]?.transcript || '';
+            if (result.isFinal) {
+              gotFinal = true;
+              clearInterimDebounce();
+              commitTranscript(transcript);
+            } else {
+              interimTranscript += transcript;
+            }
+          }
+
+          if (interimTranscript.trim()) {
+            lastInterimText = interimTranscript.trim();
+            interimLangLabel.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>${LANGS[fromLang].flag} ${LANGS[fromLang].label} を認識中（${SENSITIVITY_CONFIG[sensitivity].label}）...`;
+            interimText.textContent = interimTranscript;
+            interimCard.classList.remove('hidden');
+            scrollToBottom();
+
+            clearInterimDebounce();
+            interimDebounceTimer = setTimeout(() => {
+              if (lastInterimText) commitTranscript(lastInterimText);
+            }, SENSITIVITY_CONFIG[sensitivity].commitDelay);
+          } else if (gotFinal) {
+            interimCard.classList.add('hidden');
+            interimText.textContent = '';
+          }
+        };
+
+        rec.onerror = (event) => {
+          switch (event.error) {
+            case 'not-allowed':
+            case 'service-not-allowed':
+              hasFatalError = true;
+              userRequestedStop = true;
+              showAlert('マイクの使用が許可されていません。ブラウザの設定からマイク権限を許可して再度お試しください。');
+              updateRecordingUI(false);
+              break;
+            case 'audio-capture':
+              hasFatalError = true;
+              userRequestedStop = true;
+              showAlert('マイクが見つかりませんでした。デバイスのマイク設定をご確認ください。');
+              updateRecordingUI(false);
+              break;
+            case 'network':
+              showAlert('音声認識のネットワークエラーが発生しました。通信環境をご確認ください。');
+              break;
+            case 'no-speech':
+            case 'aborted':
+              break;
+            default:
+              showAlert(`音声認識エラーが発生しました（${event.error}）。`);
+              break;
+          }
+        };
+
+        rec.onend = () => {
+          if (!userRequestedStop && !hasFatalError) {
+            restartTimer = setTimeout(() => {
+              if (!userRequestedStop && !hasFatalError) startRecognitionSafe();
+            }, SENSITIVITY_CONFIG[sensitivity].restartDelay);
+          } else {
+            cleanupRecognitionInstance();
+            updateRecordingUI(false);
+          }
+        };
+
+        try {
+          rec.start();
+          updateRecordingUI(true);
+        } catch (err) {
+          if (err.name === 'InvalidStateError') {
+            cleanupRecognitionInstance();
+            restartTimer = setTimeout(() => {
+              if (!userRequestedStop) startRecognitionSafe();
+            }, SENSITIVITY_CONFIG[sensitivity].restartDelay);
+          } else {
+            hasFatalError = true;
+            userRequestedStop = true;
+            updateRecordingUI(false);
+            showAlert(`マイクを開始できませんでした（${err.name}）。下部のテキスト入力から翻訳できます。`);
+          }
+        }
+      }
+
+      function stopRecognitionSafe() {
+        userRequestedStop = true;
+        clearRestartTimer();
+        clearInterimDebounce();
+        if (lastInterimText) commitTranscript(lastInterimText);
+        cleanupRecognitionInstance();
+        updateRecordingUI(false);
+      }
+
+      // ==========================================
+      // 10. イベントリスナー登録
+      // ==========================================
+      fromLangSelect.addEventListener('change', () => {
+        const nextFrom = fromLangSelect.value;
+        if (nextFrom === toLang) {
+          toLang = fromLang;
+        }
+        fromLang = nextFrom;
+        saveSettings();
+        updateLangUI();
+        if (isRecording && !userRequestedStop) startRecognitionSafe();
+      });
+
+      toLangSelect.addEventListener('change', () => {
+        const nextTo = toLangSelect.value;
+        if (nextTo === fromLang) {
+          fromLang = toLang;
+        }
+        toLang = nextTo;
+        saveSettings();
+        updateLangUI();
+        if (isRecording && !userRequestedStop) startRecognitionSafe();
+      });
+
+      swapLangBtn.addEventListener('click', () => {
+        const temp = fromLang;
+        fromLang = toLang;
+        toLang = temp;
+        saveSettings();
+        updateLangUI();
+        showToast(`${LANGS[fromLang].flag} ${LANGS[fromLang].label} → ${LANGS[toLang].flag} ${LANGS[toLang].label}`);
+        if (isRecording && !userRequestedStop) startRecognitionSafe();
+      });
+
+      micBtn.addEventListener('click', () => {
+        if (isRecording) stopRecognitionSafe();
+        else startRecognitionSafe();
+      });
+
+      autoSpeakToggle.addEventListener('change', saveSettings);
+
+      sensitivityBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.sensitivity;
+          if (!next || next === sensitivity) return;
+          sensitivity = next;
+          saveSettings();
+          updateSensitivityUI();
+          showToast(`感度: ${SENSITIVITY_CONFIG[sensitivity].label}（確定待ち ${(SENSITIVITY_CONFIG[sensitivity].commitDelay / 1000).toFixed(1)}秒）`);
+        });
+      });
+
+      function submitManualInput() {
+        const text = manualInput.value.trim();
+        if (!text) return;
+        manualInput.value = '';
+        autoResizeTextarea();
+        processTranslation(text, fromLang, toLang);
+      }
+
+      sendBtn.addEventListener('click', submitManualInput);
+      manualInput.addEventListener('input', autoResizeTextarea);
+      manualInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          submitManualInput();
+        }
+      });
+
+      messagesContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || btn.disabled) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const record = historyRecords.find(r => r.id === id);
+        if (!record) return;
+
+        if (action === 'speak') {
+          speakText(record.translatedText, record.toLang);
+        } else if (action === 'copy') {
+          copyTextToClipboard(record.translatedText);
+        } else if (action === 'delete') {
+          historyRecords = historyRecords.filter(r => r.id !== id);
+          const cardEl = document.getElementById(`card-${id}`);
+          if (cardEl) cardEl.remove();
+          if (historyRecords.length === 0) emptyState.classList.remove('hidden');
+          saveHistory();
+          showToast('履歴を1件削除しました');
+        }
+      });
+
+      exportTxtBtn.addEventListener('click', () => {
+        if (historyRecords.length === 0) {
+          showToast('出力する履歴がありません');
+          return;
+        }
+        const content = historyRecords.map(r => {
+          const s = LANGS[r.fromLang]?.label || r.fromLang;
+          const t = LANGS[r.toLang]?.label || r.toLang;
+          return `[${r.time}] ${s} → ${t}\n原文: ${r.originalText}\n訳文: ${r.translatedText}`;
+        }).join('\n\n---\n\n');
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `translation_history_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('TXTファイルをダウンロードしました');
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (historyRecords.length === 0) {
+          showToast('消去する履歴がありません');
+          return;
+        }
+        confirmModal.classList.remove('hidden');
+      });
+
+      cancelClearBtn.addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+      });
+
+      confirmClearBtn.addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        historyRecords = [];
+        messagesContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        try { localStorage.removeItem(STORAGE_HISTORY_KEY); } catch (err) {}
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        showToast('すべての履歴を消去しました');
+      });
+
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) confirmModal.classList.add('hidden');
+      });
+
+      closeAlertBtn.addEventListener('click', hideAlert);
+
+      // ==========================================
+      // 11. 初期セットアップ & 履歴復元
+      // ==========================================
+      loadSettings();
+      updateLangUI();
+      updateSensitivityUI();
+      loadHistory();
+      if (historyRecords.length > 0) {
+        historyRecords.forEach(record => renderCard(record, false));
+        scrollToBottom();
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>

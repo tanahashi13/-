@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>台湾華語・集中マスター</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP / TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'Inter', 'sans-serif'],
+            zh: ['"Noto Sans TC"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.6); }
+      70% { transform: scale(1); box-shadow: 0 0 0 18px rgba(225, 29, 72, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="text-base font-bold text-slate-800 flex items-center gap-1.5 truncate">
+          <span>🇹🇼</span> 台湾華語・集中マスター
+        </h1>
+        <p class="text-[11px] text-slate-500">ホームステイ特訓モード（自動保存）</p>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs font-semibold shrink-0">
+        <span id="hdr-l-badge" class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">👂 0/40</span>
+        <span id="hdr-s-badge" class="px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🎤 0/40</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-24">
+
+    <!-- Toast Message -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800 text-white text-xs font-medium shadow-lg transition-opacity"></div>
+
+    <!-- Speech Recognition Warning -->
+    <div id="sr-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+      お使いのブラウザは音声認識（マイク判定）に非対応です。Android/PCの <b>Google Chrome</b>（HTTPS環境）で開くと発音テストが利用できます。
+    </div>
+
+    <!-- ================= TAB 1: LISTENING ================= -->
+    <section id="tab-listen" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-700">👂 リスニングテスト</h2>
+        <span id="l-remaining" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">残り -- 問</span>
+      </div>
+
+      <div id="l-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="text-center space-y-2">
+          <p class="text-xs font-medium text-slate-500">音声を聞いて、正しい意味を選んでください</p>
+          <div class="flex items-center justify-center gap-3 pt-2">
+            <button id="l-play-normal" class="flex-1 max-w-[160px] py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <span>🔊</span> 通常再生
+            </button>
+            <button id="l-play-slow" class="flex-1 max-w-[160px] py-3.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm border border-slate-200 transition flex items-center justify-center gap-2">
+              <span>🐢</span> ゆっくり
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 pt-1">※ 最初は文字が隠れています</p>
+        </div>
+
+        <!-- 4 Choices -->
+        <div id="l-choices" class="space-y-2.5"></div>
+
+        <!-- Answer Reveal -->
+        <div id="l-result" class="hidden rounded-xl p-4 border space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="l-result-badge" class="text-sm font-bold"></span>
+            <button id="l-replay-after" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium">🔊 もう一度聞く</button>
+          </div>
+          <div class="bg-white/90 rounded-lg p-3 space-y-1">
+            <div id="l-res-zh" class="text-xl font-bold font-zh text-slate-900"></div>
+            <div id="l-res-pinyin" class="text-xs text-emerald-700 font-medium"></div>
+            <div id="l-res-kana" class="text-xs text-slate-500"></div>
+            <div id="l-res-jp" class="text-sm font-bold text-slate-800 pt-1"></div>
+            <div id="l-res-grammar" class="mt-2 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 leading-relaxed"></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="l-btn-master" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-95 transition">✓ マスター済みにする</button>
+            <button id="l-btn-next" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold shadow-sm active:scale-95 transition">次の問題へ →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="l-empty" class="hidden bg-white rounded-2xl border border-emerald-200 p-8 text-center space-y-3">
+        <div class="text-4xl">🎉</div>
+        <h3 class="text-base font-bold text-slate-800">リスニングを全問マスターしました！</h3>
+        <p class="text-xs text-slate-500">苦手なフレーズはありません。復習したい場合はリセットまたは一覧から未習得に戻してください。</p>
+        <button id="l-review-all" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">全フレーズをもう一度テストする</button>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: SPEAKING ================= -->
+    <section id="tab-speak" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-700">🎤 スピーキングテスト</h2>
+        <span id="s-remaining" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">残り -- 問</span>
+      </div>
+
+      <div id="s-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="text-center space-y-2">
+          <span id="s-cat" class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+          <p class="text-xs text-slate-500">この日本語を台湾華語で言ってみましょう</p>
+          <div id="s-jp" class="text-xl font-bold text-slate-900 py-2"></div>
+        </div>
+
+        <!-- Hint Section -->
+        <div class="space-y-2">
+          <div class="flex justify-center gap-2">
+            <button id="s-hint-toggle" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200">💡 ヒントを見る</button>
+            <button id="s-model-play" class="text-xs px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium border border-amber-200">🔊 お手本を聞く</button>
+          </div>
+          <div id="s-hint-box" class="hidden bg-amber-50/60 border border-amber-100 rounded-xl p-3 text-center space-y-1">
+            <div id="s-zh" class="text-lg font-bold font-zh text-slate-900"></div>
+            <div id="s-pinyin" class="text-xs text-amber-800 font-medium"></div>
+            <div id="s-kana" class="text-xs text-slate-600"></div>
+            <div id="s-grammar" class="mt-2 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 text-left leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Big Mic Button -->
+        <div class="flex flex-col items-center gap-3 py-2">
+          <button id="s-mic-btn" class="w-24 h-24 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-lg transition">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+            <span id="s-mic-label" class="text-[11px] font-bold mt-1">押して話す</span>
+          </button>
+          <p id="s-status" class="text-xs text-slate-500 min-h-[1rem]">ボタンを押してマイクで発音してください</p>
+        </div>
+
+        <!-- Speaking Result -->
+        <div id="s-result" class="hidden rounded-xl p-4 border space-y-2.5 text-center">
+          <div id="s-score" class="text-2xl font-bold"></div>
+          <div class="text-xs text-slate-600">認識結果: <span id="s-recognized" class="font-zh font-bold text-slate-900"></span></div>
+          <div id="s-pass-msg" class="text-xs font-bold"></div>
+          <div id="s-res-grammar" class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 text-left leading-relaxed"></div>
+          <div class="flex gap-2 pt-1">
+            <button id="s-btn-master" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-95">✓ マスター済みにする</button>
+            <button id="s-btn-next" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold shadow-sm active:scale-95">次へ →</button>
+          </div>
+        </div>
+
+        <!-- Manual controls -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button id="s-skip-master" class="text-xs text-emerald-700 font-semibold hover:underline">✓ 覚えた（除外）</button>
+          <button id="s-skip-next" class="text-xs text-slate-500 font-semibold hover:underline">スキップ →</button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="s-empty" class="hidden bg-white rounded-2xl border border-amber-200 p-8 text-center space-y-3">
+        <div class="text-4xl">🏆</div>
+        <h3 class="text-base font-bold text-slate-800">スピーキングを全問マスターしました！</h3>
+        <p class="text-xs text-slate-500">素晴らしいです！復習したい場合は下のボタンまたは一覧画面から戻せます。</p>
+        <button id="s-review-all" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">全フレーズをもう一度テストする</button>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: Q&A SIMULATION ================= -->
+    <section id="tab-qa" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-700">💬 とっさの返答（会話練習）</h2>
+        <span id="qa-counter" class="text-xs font-semibold text-slate-500">1 / 10</span>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500">🏠 ホストファミリーの質問</span>
+            <div class="flex gap-1.5">
+              <button id="qa-play-normal" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-white font-semibold">🔊 再生</button>
+              <button id="qa-play-slow" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold">🐢</button>
+            </div>
+          </div>
+          <div id="qa-q-zh" class="text-xl font-bold font-zh text-slate-900"></div>
+          <div id="qa-q-pinyin" class="text-xs text-slate-500"></div>
+          <div id="qa-q-jp" class="text-sm font-medium text-slate-700"></div>
+          <div id="qa-q-grammar" class="mt-2 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 leading-relaxed"></div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-600">おすすめの返答（タップで音声再生）</p>
+          <div id="qa-replies" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-between pt-2 border-t border-slate-100">
+          <button id="qa-prev" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">← 前へ</button>
+          <button id="qa-next" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">次の質問 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: FREE PRONUNCIATION CHECK ================= -->
+    <section id="tab-free" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-700">🔬 フリー発音診断（自由聞き取り）</h2>
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">声調チェック</span>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+        <div class="text-center space-y-1">
+          <p class="text-xs font-medium text-slate-600">台湾華語を自由に話してみてください</p>
+          <p class="text-[11px] text-slate-400">聞き取れた漢字ごとに「ピンイン」と「声調」を判定します</p>
+        </div>
+
+        <!-- Big Mic Button -->
+        <div class="flex flex-col items-center gap-3 py-1">
+          <button id="f-mic-btn" class="w-24 h-24 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-lg transition">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+            <span id="f-mic-label" class="text-[11px] font-bold mt-1">押して話す</span>
+          </button>
+          <p id="f-status" class="text-xs text-slate-500 min-h-[1rem]">ボタンを押してマイクで話してください</p>
+        </div>
+
+        <!-- Tone Legend -->
+        <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold pt-1">
+          <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">1声 →</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">2声 ↗</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">3声 ↘↗</span>
+          <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">4声 ↘</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">軽声 ・</span>
+        </div>
+
+        <!-- Diagnosis Result Area -->
+        <div id="f-result" class="hidden space-y-4 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-semibold text-slate-400">聞き取り結果</div>
+              <div id="f-text" class="text-xl font-bold font-zh text-slate-900"></div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button id="f-play-normal" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold active:scale-95">🔊 通常</button>
+              <button id="f-play-slow" class="px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold active:scale-95">🐢 ゆっくり</button>
+            </div>
+          </div>
+
+          <!-- Character by character cards -->
+          <div id="f-chars" class="flex flex-wrap gap-2"></div>
+
+          <!-- Matched Phrase Explanation (if found in app data) -->
+          <div id="f-match-box" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1">
+            <div class="text-[11px] font-bold text-sky-700">📚 アプリ内のフレーズと一致！</div>
+            <div id="f-match-jp" class="text-sm font-bold text-slate-900"></div>
+            <div id="f-match-grammar" class="text-xs text-sky-900 leading-relaxed pt-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-700">🕒 診断履歴（直近10件）</h3>
+          <button id="f-clear-history" class="text-[11px] font-semibold text-rose-500 hover:underline">履歴クリア</button>
+        </div>
+        <div id="f-history" class="space-y-2">
+          <div class="text-center text-xs text-slate-400 py-3">まだ履歴がありません</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: LIST & ADD ================= -->
+    <section id="tab-list" class="hidden space-y-4">
+      <!-- Dashboard -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">📊 学習ダッシュボード</h2>
+          <button id="btn-reset-progress" class="text-[11px] font-semibold text-rose-600 hover:underline">進捗リセット</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
+            <div class="text-[11px] text-emerald-700 font-semibold">👂 リスニング習得</div>
+            <div id="dash-l-text" class="text-lg font-bold text-emerald-800">0 / 40</div>
+            <div class="w-full h-1.5 bg-emerald-200 rounded-full mt-1.5 overflow-hidden">
+              <div id="dash-l-bar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="bg-amber-50 rounded-xl p-3 border border-amber-100">
+            <div class="text-[11px] text-amber-700 font-semibold">🎤 スピーキング習得</div>
+            <div id="dash-s-text" class="text-lg font-bold text-amber-800">0 / 40</div>
+            <div class="w-full h-1.5 bg-amber-200 rounded-full mt-1.5 overflow-hidden">
+              <div id="dash-s-bar" class="h-full bg-amber-500 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Phrase Accordion -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button id="toggle-add-form" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left bg-slate-50 hover:bg-slate-100 transition">
+          <span class="text-xs font-bold text-slate-800">➕ フレーズを追加する（カスタム）</span>
+          <span id="add-form-arrow" class="text-xs text-slate-500">▼</span>
+        </button>
+        <form id="add-phrase-form" class="hidden p-4 space-y-2.5 border-t border-slate-200">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">カテゴリ</label>
+            <select id="new-cat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+              <option value="聞き返し・サバイバル">聞き返し・サバイバル</option>
+              <option value="食卓">食卓</option>
+              <option value="生活・ホームステイ">生活・ホームステイ</option>
+              <option value="外出・あいさつ・返答">外出・あいさつ・返答</option>
+            </select>
+          </div>
+          <input id="new-jp" required placeholder="日本語（例：これは辛いですか？）" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+          <input id="new-zh" required placeholder="台湾華語・繁体字（例：這個會辣嗎？）" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-zh">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="new-pinyin" placeholder="ピンイン（例：zhè ge huì là ma?）" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+            <input id="new-kana" placeholder="カタカナ（例：ヂェガ ホェイ ラー マ？）" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+          </div>
+          <textarea id="new-grammar" rows="2" placeholder="簡単な文法解説・ポイント（任意）（例：這個（これ）＋會（〜する？）＋辣（辛い）＋嗎（疑問））" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">フレーズを保存して追加</button>
+        </form>
+      </div>
+
+      <!-- Filters -->
+      <div class="space-y-2">
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-status="all" class="status-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white whitespace-nowrap">すべて</button>
+          <button type="button" data-status="unmastered" class="status-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">未習得あり</button>
+          <button type="button" data-status="mastered" class="status-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">マスター済</button>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-cat="all" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-600 text-white whitespace-nowrap">全カテゴリ</button>
+          <button type="button" data-cat="聞き返し・サバイバル" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">聞き返し</button>
+          <button type="button" data-cat="食卓" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">食卓</button>
+          <button type="button" data-cat="生活・ホームステイ" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">生活</button>
+          <button type="button" data-cat="外出・あいさつ・返答" class="cat-pill px-3 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 whitespace-nowrap">外出・あいさつ</button>
+        </div>
+      </div>
+
+      <!-- Phrase List Container -->
+      <div id="list-container" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200">
+    <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
+      <button type="button" data-tab="listen" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-bold">
+        <span class="text-lg">👂</span>
+        <span class="text-[9px]">リスニング</span>
+      </button>
+      <button type="button" data-tab="speak" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">🎤</span>
+        <span class="text-[9px]">スピーキング</span>
+      </button>
+      <button type="button" data-tab="qa" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">💬</span>
+        <span class="text-[9px]">とっさの返答</span>
+      </button>
+      <button type="button" data-tab="free" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">🔬</span>
+        <span class="text-[9px]">発音診断</span>
+      </button>
+      <button type="button" data-tab="list" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">📋</span>
+        <span class="text-[9px]">一覧＆追加</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Confirmation Modal (Never use alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 max-w-xs w-full space-y-4 shadow-xl">
+      <h3 class="text-sm font-bold text-slate-800">進捗をリセットしますか？</h3>
+      <p class="text-xs text-slate-500">リスニングとスピーキングの「マスター済み」チェックをすべて外します。（追加したカスタムフレーズは残ります）</p>
+      <div class="flex gap-2">
+        <button id="modal-cancel" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">キャンセル</button>
+        <button id="modal-ok" type="button" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">リセット</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Default 40 Practical Taiwanese Mandarin Phrases (with Grammar Notes)
+    // =========================================================================
+    const DEFAULT_PHRASES = [
+      // 聞き返し・サバイバル (10)
+      { id: 1, cat: '聞き返し・サバイバル', jp: 'これは何と言いますか？', zh: '這個怎麼說？', pinyin: 'zhè ge zěn me shuō?', kana: 'ヂェガ ゼンマ シュオ？', grammar: '這個（これ）＋怎麼（どうやって）＋說（言う）。疑問詞の「怎麼」を動詞の前に置くと「どう〜する？」になります。' },
+      { id: 2, cat: '聞き返し・サバイバル', jp: 'さっき何と言っていましたか？', zh: '你剛剛說什麼？', pinyin: 'nǐ gāng gāng shuō shén me?', kana: 'ニー ガンガン シュオ シェンマ？', grammar: '你（あなた）＋剛剛（さっき）＋說（言う）＋什麼（何）。時間を表す「剛剛」を動詞の前に置きます。' },
+      { id: 3, cat: '聞き返し・サバイバル', jp: 'これはどういう意味ですか？', zh: '這是什麼意思？', pinyin: 'zhè shì shén me yì si?', kana: 'ヂェ シー シェンマ イース？', grammar: '這（これ）＋是（〜は）＋什麼（何）＋意思（意味）。相手の言葉が分からない時の超必須フレーズです。' },
+      { id: 4, cat: '聞き返し・サバイバル', jp: 'もう一回ゆっくり言ってください', zh: '請再說一次，說慢一點', pinyin: 'qǐng zài shuō yī cì, shuō màn yī diǎn', kana: 'チン ザイ シュオ イーツー、シュオ マン イーディエン', grammar: '請（〜してください）＋再說一次（もう一度言う）。「慢一點」は形容詞＋一點で「もう少しゆっくり」の意味です。' },
+      { id: 5, cat: '聞き返し・サバイバル', jp: '分かりませんでした', zh: '我聽不懂', pinyin: 'wǒ tīng bù dǒng', kana: 'ウォ ティン ブドン', grammar: '我（私）＋聽（聞く）＋不（〜ない）＋懂（理解する）。「聞いて理解できない」という定番の結果補語の形です。' },
+      { id: 6, cat: '聞き返し・サバイバル', jp: 'すみません／ごめんなさい', zh: '不好意思', pinyin: 'bù hǎo yì si', kana: 'ブーハオ イース', grammar: '不（ない）＋好（良い）＋意思（気持ち・意味）。台湾で「すみません・ちょっとお尋ねします」に毎日使う万能表現です。' },
+      { id: 7, cat: '聞き返し・サバイバル', jp: 'ちょっと待ってください', zh: '等一下', pinyin: 'děng yī xià', kana: 'デン イーシャー', grammar: '等（待つ）＋一下（ちょっとの間）。動詞の後ろに「一下」を付けると動作がソフトになります。' },
+      { id: 8, cat: '聞き返し・サバイバル', jp: '台湾華語を勉強中です', zh: '我正在學台灣華語', pinyin: 'wǒ zhèng zài xué tái wān huá yǔ', kana: 'ウォ ヂェンザイ シュエ タイワン ホァユー', grammar: '正在（〜している最中／進行形）＋學（学ぶ）＋台灣華語。語順は「主語＋進行形＋動詞＋目的語」です。' },
+      { id: 9, cat: '聞き返し・サバイバル', jp: '書いてもらえますか？', zh: '可以寫下來嗎？', pinyin: 'kě yǐ xiě xià lái ma?', kana: 'クーイー シエ シャーライ マ？', grammar: '可以（〜できますか？）＋寫下來（書き留める）＋嗎（疑問）。「可以〜嗎？」はお願いの基本形です。' },
+      { id: 10, cat: '聞き返し・サバイバル', jp: '大丈夫です／気にしないで', zh: '沒關係', pinyin: 'méi guān xi', kana: 'メイ グァンシ', grammar: '沒（ない）＋關係（関係）。直訳は「関係ない」ですが、日常では「大丈夫・気にしないで」としてよく使います。' },
+
+      // 食卓 (10)
+      { id: 11, cat: '食卓', jp: '美味しい！', zh: '很好吃！', pinyin: 'hěn hǎo chī!', kana: 'ヘン ハオチー！', grammar: '很（とても）＋好吃（美味しい）。台湾華語では形容詞の前に「很」を付けるのが自然なリズムです。' },
+      { id: 12, cat: '食卓', jp: 'お腹いっぱいです', zh: '我吃飽了', pinyin: 'wǒ chī bǎo le', kana: 'ウォ チー バオ ラ', grammar: '我（私）＋吃（食べる）＋飽（満腹）＋了（完了）。「〜して満足した」を表す「了」が付いています。' },
+      { id: 13, cat: '食卓', jp: 'まだお腹が空いています', zh: '我還餓', pinyin: 'wǒ hái è', kana: 'ウォ ハイ ウー', grammar: '我（私）＋還（まだ）＋餓（空腹だ）。副詞の「還」を形容詞の前に置くだけで「まだ〜だ」になります。' },
+      { id: 14, cat: '食卓', jp: 'ごゆっくりどうぞ（いただきます）', zh: '慢慢吃', pinyin: 'màn màn chī', kana: 'マンマン チー', grammar: '慢慢（ゆっくり）＋吃（食べる）。形容詞を重ねて副詞にすると、優しく丁寧な印象になります。' },
+      { id: 15, cat: '食卓', jp: 'ごちそうさまでした', zh: '謝謝招待', pinyin: 'xiè xie zhāo dài', kana: 'シエシエ ヂャオダイ', grammar: '謝謝（ありがとう）＋招待（もてなし）。食後や家にお邪魔した時にそのまま使える決まり文句です。' },
+      { id: 16, cat: '食卓', jp: '辛くないですか？', zh: '會不會辣？', pinyin: 'huì bù huì là?', kana: 'ホェイ ブ ホェイ ラー？', grammar: '會不會（〜しますか、しませんか？）＋辣（辛い）。肯定と否定を並べる「A不A」の疑問文です。' },
+      { id: 17, cat: '食卓', jp: 'お水をもらえますか？', zh: '可以給我水嗎？', pinyin: 'kě yǐ gěi wǒ shuǐ ma?', kana: 'クーイー ゲイ ウォ シュエイ マ？', grammar: '可以（〜できますか）＋給我（私にくれる）＋水（水）＋嗎。「給＋人＋モノ」の語順です。' },
+      { id: 18, cat: '食卓', jp: '少しだけください', zh: '一點點就好', pinyin: 'yī diǎn diǎn jiù hǎo', kana: 'イーディエンディエン ジウハオ', grammar: '一點點（ほんの少し）＋就好（それでいい）。「〜就好」は注文や食事でとても便利な表現です。' },
+      { id: 19, cat: '食卓', jp: 'とても好きです', zh: '我很喜歡', pinyin: 'wǒ hěn xǐ huān', kana: 'ウォ ヘン シーホァン', grammar: '我（私）＋很（とても）＋喜歡（好き）。主語＋副詞＋動詞のシンプルな基本語順です。' },
+      { id: 20, cat: '食卓', jp: 'これ食べられますか？', zh: '這個可以吃嗎？', pinyin: 'zhè ge kě yǐ chī ma?', kana: 'ヂェガ クーイー チー マ？', grammar: '這個（これ）＋可以（〜できる）＋吃（食べる）＋嗎（疑問）。「可以＋動詞＋嗎？」で許可を聞きます。' },
+
+      // 生活・ホームステイ (10)
+      { id: 21, cat: '生活・ホームステイ', jp: 'ただいま', zh: '我回來了', pinyin: 'wǒ huí lái le', kana: 'ウォ ホェイライ ラ', grammar: '我（私）＋回來（帰ってくる）＋了（完了）。帰宅してすぐ使う定番フレーズです。' },
+      { id: 22, cat: '生活・ホームステイ', jp: '行ってきます', zh: '我出門了', pinyin: 'wǒ chū mén le', kana: 'ウォ チューメン ラ', grammar: '我（私）＋出門（家を出る）＋了（完了）。直訳は「出かけます（出ます）」です。' },
+      { id: 23, cat: '生活・ホームステイ', jp: 'おはよう', zh: '早安', pinyin: 'zǎo ān', kana: 'ザオアン', grammar: '早（朝）＋安（平穏・挨拶）。そのまま「早（ザオ）」だけでも親しみやすい挨拶になります。' },
+      { id: 24, cat: '生活・ホームステイ', jp: 'おやすみ', zh: '晚安', pinyin: 'wǎn ān', kana: 'ワンアン', grammar: '晚（夜）＋安（平穏）。「早安」と同じ作りの定番挨拶です。' },
+      { id: 25, cat: '生活・ホームステイ', jp: 'お風呂に入ってもいいですか？', zh: '我可以洗澡嗎？', pinyin: 'wǒ kě yǐ xǐ zǎo ma?', kana: 'ウォ クーイー シーザオ マ？', grammar: '我（私）＋可以（〜してもいい）＋洗澡（シャワー/入浴する）＋嗎（疑問）。' },
+      { id: 26, cat: '生活・ホームステイ', jp: '洗濯してもいいですか？', zh: '我可以洗衣服嗎？', pinyin: 'wǒ kě yǐ xǐ yī fu ma?', kana: 'ウォ クーイー シーイーフー マ？', grammar: '我（私）＋可以（〜してもいい）＋洗（洗う）＋衣服（服）＋嗎（疑問）。' },
+      { id: 27, cat: '生活・ホームステイ', jp: '疲れました', zh: '我累了', pinyin: 'wǒ lèi le', kana: 'ウォ レイ ラ', grammar: '我（私）＋累（疲れた）＋了（状態の変化）。「了」が付いて「疲れてきた」ニュアンスになります。' },
+      { id: 28, cat: '生活・ホームステイ', jp: '楽しかったです', zh: '很開心', pinyin: 'hěn kāi xīn', kana: 'ヘン カイシン', grammar: '很（とても）＋開心（心が開く＝楽しい・嬉しい）。主語の「我」は省略してOKです。' },
+      { id: 29, cat: '生活・ホームステイ', jp: 'トイレはどこですか？', zh: '廁所在哪裡？', pinyin: 'cè suǒ zài nǎ lǐ?', kana: 'ツースオ ザイ ナーリー？', grammar: '廁所（トイレ）＋在（〜にある）＋哪裡（どこ）。「場所＋在哪裡？」でどこにあるか尋ねられます。' },
+      { id: 30, cat: '生活・ホームステイ', jp: '手伝いましょうか？', zh: '需要幫忙嗎？', pinyin: 'xū yào bāng máng ma?', kana: 'シューヤオ バンマン マ？', grammar: '需要（必要とする）＋幫忙（手伝う）＋嗎（疑問）。直訳は「手伝いは必要ですか？」。' },
+
+      // 外出・あいさつ・返答 (10)
+      { id: 31, cat: '外出・あいさつ・返答', jp: 'はい、そうです', zh: '對啊', pinyin: 'duì a', kana: 'ドゥエイ ア', grammar: '對（合っている）＋啊（語気助詞）。「啊」を付けると柔らかく自然な返事になります。' },
+      { id: 32, cat: '外出・あいさつ・返答', jp: 'いいえ、違います', zh: '不是', pinyin: 'bù shì', kana: 'ブーシー', grammar: '不（〜ではない）＋是（である）。「〜ですか？」に対するシンプルな否定の返答です。' },
+      { id: 33, cat: '外出・あいさつ・返答', jp: 'わかりました', zh: '知道了', pinyin: 'zhī dào le', kana: 'ヂーダオ ラ', grammar: '知道（知る・分かる）＋了（完了）。情報を受け取って「了解しました」と伝える時に使います。' },
+      { id: 34, cat: '外出・あいさつ・返答', jp: 'いいですよ、大丈夫です', zh: '好啊，沒問題', pinyin: 'hǎo a, méi wèn tí', kana: 'ハオア、メイウェンティー', grammar: '好啊（いいよ）＋沒問題（問題ない）。前向きな返事のセット表現です。' },
+      { id: 35, cat: '外出・あいさつ・返答', jp: 'こんにちは', zh: '你好', pinyin: 'nǐ hǎo', kana: 'ニーハオ', grammar: '你（あなた）＋好（良い）。もっとも基本的な挨拶で、時間帯を問わず使えます。' },
+      { id: 36, cat: '外出・あいさつ・返答', jp: 'いくらですか？', zh: '這個多少錢？', pinyin: 'zhè ge duō shǎo qián?', kana: 'ヂェガ ドゥオシャオ チエン？', grammar: '這個（これ）＋多少（どのくらい）＋錢（お金）。名詞を並べるだけで値段を聞けます。' },
+      { id: 37, cat: '外出・あいさつ・返答', jp: '写真を撮ってもらえますか？', zh: '可以幫我拍照嗎？', pinyin: 'kě yǐ bāng wǒ pāi zhào ma?', kana: 'クーイー バン ウォ パイヂャオ マ？', grammar: '可以（〜できる）＋幫我（私のために）＋拍照（写真を撮る）＋嗎。「幫我〜」は超便利です。' },
+      { id: 38, cat: '外出・あいさつ・返答', jp: 'どこへ行きますか？', zh: '要去哪裡？', pinyin: 'yào qù nǎ lǐ?', kana: 'ヤオ チュー ナーリー？', grammar: '要（〜するつもり）＋去（行く）＋哪裡（どこ）。ホストファミリーによく聞かれる質問です。' },
+      { id: 39, cat: '外出・あいさつ・返答', jp: '少し散歩してきます', zh: '我去散步一下', pinyin: 'wǒ qù sàn bù yī xià', kana: 'ウォ チュー サンブー イーシャー', grammar: '我（私）＋去（行く）＋散步（散歩）＋一下（ちょっと）。気軽に出かける時に使います。' },
+      { id: 40, cat: '外出・あいさつ・返答', jp: 'また明日！', zh: '明天見！', pinyin: 'míng tiān jiàn!', kana: 'ミンティエン ジエン！', grammar: '明天（明日）＋見（会う）。「時間＋見」で「また〜にね！」が作れます。' }
+    ];
+
+    // 10 Common Host Family Q&A Scenarios (with Grammar Notes)
+    const QA_LIST = [
+      {
+        qZh: '吃飽了嗎？', qPinyin: 'chī bǎo le ma?', qJp: 'お腹いっぱいになった？',
+        qGrammar: '吃（食べる）＋飽（満腹）＋了（完了）＋嗎（疑問）。台湾で挨拶代わりに本当によく聞かれます。',
+        replies: [
+          { zh: '吃飽了，謝謝！', pinyin: 'chī bǎo le, xiè xie!', jp: 'いっぱいになりました、ありがとう！', grammar: '「嗎」を外すだけで肯定の返事になります。' },
+          { zh: '我還有一點餓', pinyin: 'wǒ hái yǒu yī diǎn è', jp: 'まだ少しお腹が空いています', grammar: '還（まだ）＋有一點（少し）＋餓（空腹）。' }
+        ]
+      },
+      {
+        qZh: '要去哪裡？', qPinyin: 'yào qù nǎ lǐ?', qJp: 'どこへ行くの？',
+        qGrammar: '要（〜する予定）＋去（行く）＋哪裡（どこ）。外出時によくかけられる声かけです。',
+        replies: [
+          { zh: '我去散步一下', pinyin: 'wǒ qù sàn bù yī xià', jp: 'ちょっと散歩に行ってきます', grammar: '去＋動詞＋一下で「ちょっと〜してくる」。' },
+          { zh: '我去便利商店買東西', pinyin: 'wǒ qù biàn lì shāng diàn mǎi dōng xi', jp: 'コンビニに買い物に行ってきます', grammar: '去（行く）＋場所＋買東西（買い物をする）。' }
+        ]
+      },
+      {
+        qZh: '好不好吃？', qPinyin: 'hǎo bù hǎo chī?', qJp: '美味しい？',
+        qGrammar: '肯定（好）＋不＋否定（好）＋吃で「美味しいですか？」と聞く反復疑問文です。',
+        replies: [
+          { zh: '很好吃！', pinyin: 'hěn hǎo chī!', jp: 'とても美味しいです！', grammar: '很＋形容詞（好吃）の定番セットです。' },
+          { zh: '我很喜歡這個', pinyin: 'wǒ hěn xǐ huān zhè ge', jp: 'これすごく好きです', grammar: '主語＋很喜歡＋對象（這個＝これ）。' }
+        ]
+      },
+      {
+        qZh: '累不累？', qPinyin: 'lèi bù lèi?', qJp: '疲れてない？',
+        qGrammar: '累（疲れた）を「A不A」の形にして「疲れてますか？」と聞いています。',
+        replies: [
+          { zh: '不會，我很開心！', pinyin: 'bù huì, wǒ hěn kāi xīn!', jp: '大丈夫、とても楽しいです！', grammar: '不會は台湾華語で「大丈夫・そんなことないよ」の意味。' },
+          { zh: '有一點累', pinyin: 'yǒu yī diǎn lèi', jp: '少し疲れました', grammar: '有一點＋形容詞（少し〜だ）。ネガティブな表現にも使えます。' }
+        ]
+      },
+      {
+        qZh: '會不會太辣？', qPinyin: 'huì bù huì tài là?', qJp: '辛すぎない？',
+        qGrammar: '會不會（〜ですか？）＋太（〜すぎる）＋辣（辛い）。',
+        replies: [
+          { zh: '不會辣，剛剛好', pinyin: 'bù huì là, gāng gāng hǎo', jp: '辛くないです、ちょうどいいです', grammar: '剛剛好は「ちょうどいい」の定番表現です。' },
+          { zh: '有一點辣', pinyin: 'yǒu yī diǎn là', jp: 'ちょっと辛いです', grammar: '有一點（少し）＋辣（辛い）。' }
+        ]
+      },
+      {
+        qZh: '睡得好嗎？', qPinyin: 'shuì de hǎo ma?', qJp: 'よく眠れた？',
+        qGrammar: '睡（寝る）＋得（状態の評価）＋好（良い）＋嗎。動作の出来ばえを「動詞＋得＋形容詞」で聞きます。',
+        replies: [
+          { zh: '睡得很好，早安！', pinyin: 'shuì de hěn hǎo, zǎo ān!', jp: 'よく眠れました、おはよう！', grammar: '「好」を「很好」にして答えるのが自然です。' },
+          { zh: '很好，謝謝關心', pinyin: 'hěn hǎo, xiè xie guān xīn', jp: '大丈夫です、ありがとう', grammar: '謝謝關心＝気遣ってくれてありがとう。' }
+        ]
+      },
+      {
+        qZh: '你喜歡台灣嗎？', qPinyin: 'nǐ xǐ huān tái wān ma?', qJp: '台湾は好き？',
+        qGrammar: '你（あなた）＋喜歡（好き）＋台灣＋嗎（疑問）。',
+        replies: [
+          { zh: '我很喜歡台灣！', pinyin: 'wǒ hěn xǐ huān tái wān!', jp: '台湾が大好きです！', grammar: '主語を「我」に変えて「很」を付けるだけです。' },
+          { zh: '台灣人都很親切', pinyin: 'tái wān rén dōu hěn qīn qiè', jp: '台湾の人はみんな親切です', grammar: '都（みんな）＋很親切（とても親切）。' }
+        ]
+      },
+      {
+        qZh: '要不要喝水？', qPinyin: 'yào bù yào hē shuǐ?', qJp: 'お水飲む？',
+        qGrammar: '要不要（〜する？しない？）＋喝水（水を飲む）。「要不要〜？」は勧誘の基本形です。',
+        replies: [
+          { zh: '好啊，謝謝', pinyin: 'hǎo a, xiè xie', jp: 'はい、ありがとうございます', grammar: '好啊は「うん、いいね！」という明るい返事。' },
+          { zh: '沒關係，現在不用', pinyin: 'méi guān xi, xiàn zài bù yòng', jp: '大丈夫です、今はいいです', grammar: '現在（今）＋不用（いらない・大丈夫）。' }
+        ]
+      },
+      {
+        qZh: '明天幾點起床？', qPinyin: 'míng tiān jǐ diǎn qǐ chuáng?', qJp: '明日は何時に起きる？',
+        qGrammar: '明天（明日）＋幾點（何時）＋起床（起きる）。時間は動詞の前に置きます。',
+        replies: [
+          { zh: '大概八點', pinyin: 'dà gài bā diǎn', jp: 'だいたい8時です', grammar: '大概（だいたい）＋數字＋點（〜時）。' },
+          { zh: '等一下我確認一下', pinyin: 'děng yī xià wǒ què rèn yī xià', jp: 'ちょっと確認してみます', grammar: '等一下（ちょっと待って）＋確認一下（少し確認する）。' }
+        ]
+      },
+      {
+        qZh: '聽得懂嗎？', qPinyin: 'tīng de dǒng ma?', qJp: '聞き取れる？分かる？',
+        qGrammar: '聽（聞く）＋得（可能）＋懂（理解する）＋嗎。可能の補語「聽得懂」の否定は「聽不懂」です。',
+        replies: [
+          { zh: '我聽不懂，請再說一次', pinyin: 'wǒ tīng bù dǒng, qǐng zài shuō yī cì', jp: '分からないので、もう一回言ってください', grammar: '聽不懂（聞き取れない）＋請再說一次。' },
+          { zh: '懂一點點', pinyin: 'dǒng yī diǎn diǎn', jp: '少しだけ分かります', grammar: '懂（分かる）＋一點點（ほんの少し）。' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. State & LocalStorage Persistence
+    // =========================================================================
+    const STORAGE_CUSTOM = 'tw_master_custom_v1';
+    const STORAGE_MASTERY = 'tw_master_progress_v1';
+    const STORAGE_FREE_HISTORY = 'tw_master_free_hist_v1';
+
+    let customPhrases = [];
+    let mastery = {};
+    let phrases = [];
+    let freeHistory = [];
+
+    let currentListenItem = null;
+    let currentSpeakItem = null;
+    let currentFreeText = '';
+    let qaIndex = 0;
+    let listStatusFilter = 'all';
+    let listCatFilter = 'all';
+
+    function loadData() {
+      try {
+        customPhrases = JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || '[]');
+        mastery = JSON.parse(localStorage.getItem(STORAGE_MASTERY) || '{}');
+      } catch (e) {
+        customPhrases = [];
+        mastery = {};
+      }
+      phrases = [...DEFAULT_PHRASES, ...customPhrases];
+    }
+
+    function saveCustom() {
+      try { localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(customPhrases)); } catch (e) {}
+      phrases = [...DEFAULT_PHRASES, ...customPhrases];
+      buildPinyinMap();
+    }
+
+    function saveMastery() {
+      try { localStorage.setItem(STORAGE_MASTERY, JSON.stringify(mastery)); } catch (e) {}
+      updateBadges();
+    }
+
+    function getM(id) {
+      if (!mastery[id]) mastery[id] = { l: false, s: false };
+      return mastery[id];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    // =========================================================================
+    // 3. Speech Synthesis (zh-TW) & Recognition
+    // =========================================================================
+    function speakZh(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('音声再生に非対応のブラウザです');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-TW';
+      utter.rate = rate;
+      const voices = window.speechSynthesis.getVoices();
+      const twVoice = voices.find(v => v.lang === 'zh-TW' || v.lang === 'zh_TW') || voices.find(v => v.lang.startsWith('zh'));
+      if (twVoice) utter.voice = twVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListeningMic = false;
+    let freeRec = null;
+    let isFreeListening = false;
+
+    function normalizeZh(str) {
+      return (str || '').toLowerCase().replace(/[\s，。？！、,.?!\-—~～]/g, '');
+    }
+
+    function calcSimilarity(target, actual) {
+      const a = normalizeZh(target);
+      const b = normalizeZh(actual);
+      if (!a || !b) return 0;
+      if (a === b) return 100;
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      const dist = dp[a.length][b.length];
+      return Math.max(0, Math.round((1 - dist / Math.max(a.length, b.length)) * 100));
+    }
+
+    // =========================================================================
+    // 4. UI Updates, Badges & Tab Switching
+    // =========================================================================
+    function updateBadges() {
+      const total = phrases.length;
+      const lCount = phrases.filter(p => getM(p.id).l).length;
+      const sCount = phrases.filter(p => getM(p.id).s).length;
+
+      document.getElementById('hdr-l-badge').textContent = `👂 ${lCount}/${total}`;
+      document.getElementById('hdr-s-badge').textContent = `🎤 ${sCount}/${total}`;
+      document.getElementById('l-remaining').textContent = `残り ${total - lCount} 問`;
+      document.getElementById('s-remaining').textContent = `残り ${total - sCount} 問`;
+
+      document.getElementById('dash-l-text').textContent = `${lCount} / ${total}`;
+      document.getElementById('dash-s-text').textContent = `${sCount} / ${total}`;
+      document.getElementById('dash-l-bar').style.width = `${total ? Math.round((lCount / total) * 100) : 0}%`;
+      document.getElementById('dash-s-bar').style.width = `${total ? Math.round((sCount / total) * 100) : 0}%`;
+    }
+
+    function switchTab(tab) {
+      ['listen', 'speak', 'qa', 'free', 'list'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-emerald-700', active);
+        b.classList.toggle('font-bold', active);
+        b.classList.toggle('text-slate-400', !active);
+        b.classList.toggle('font-medium', !active);
+      });
+      if (tab === 'list') renderList();
+      if (tab === 'listen' && !currentListenItem) nextListenQuestion();
+      if (tab === 'speak' && !currentSpeakItem) nextSpeakQuestion();
+      if (tab === 'free') renderFreeHistory();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // 5. Tab 1: Listening Test
+    // =========================================================================
+    function nextListenQuestion() {
+      const pool = phrases.filter(p => !getM(p.id).l);
+      const card = document.getElementById('l-card');
+      const empty = document.getElementById('l-empty');
+      if (pool.length === 0) {
+        card.classList.add('hidden');
+        empty.classList.remove('hidden');
+        currentListenItem = null;
+        return;
+      }
+      card.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      currentListenItem = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('l-result').classList.add('hidden');
+
+      const others = phrases.filter(p => p.id !== currentListenItem.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const choices = [currentListenItem, ...others].sort(() => Math.random() - 0.5);
+
+      const container = document.getElementById('l-choices');
+      container.innerHTML = '';
+      choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-sm font-semibold text-slate-800 transition active:scale-[0.98]';
+        btn.textContent = c.jp;
+        btn.addEventListener('click', () => handleListenAnswer(c, btn));
+        container.appendChild(btn);
+      });
+    }
+
+    function handleListenAnswer(selected, btn) {
+      const isCorrect = selected.id === currentListenItem.id;
+      document.querySelectorAll('#l-choices button').forEach(b => b.disabled = true);
+      if (isCorrect) {
+        btn.classList.replace('bg-slate-50', 'bg-emerald-100');
+        btn.classList.replace('border-slate-200', 'border-emerald-500');
+      } else {
+        btn.classList.replace('bg-slate-50', 'bg-rose-100');
+        btn.classList.replace('border-slate-200', 'border-rose-400');
+      }
+
+      const res = document.getElementById('l-result');
+      res.className = `rounded-xl p-4 border space-y-3 ${isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
+      document.getElementById('l-result-badge').textContent = isCorrect ? '🎉 正解！' : '💦 おしい！';
+      document.getElementById('l-result-badge').className = `text-sm font-bold ${isCorrect ? 'text-emerald-800' : 'text-rose-700'}`;
+      document.getElementById('l-res-zh').textContent = currentListenItem.zh;
+      document.getElementById('l-res-pinyin').textContent = currentListenItem.pinyin;
+      document.getElementById('l-res-kana').textContent = currentListenItem.kana;
+      document.getElementById('l-res-jp').textContent = currentListenItem.jp;
+      document.getElementById('l-res-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${currentListenItem.grammar || '（文法解説は登録されていません）'}`;
+      document.getElementById('l-btn-master').classList.toggle('hidden', !isCorrect);
+      res.classList.remove('hidden');
+    }
+
+    document.getElementById('l-play-normal').addEventListener('click', () => currentListenItem && speakZh(currentListenItem.zh, 1.0));
+    document.getElementById('l-play-slow').addEventListener('click', () => currentListenItem && speakZh(currentListenItem.zh, 0.65));
+    document.getElementById('l-replay-after').addEventListener('click', () => currentListenItem && speakZh(currentListenItem.zh, 1.0));
+    document.getElementById('l-btn-master').addEventListener('click', () => {
+      if (!currentListenItem) return;
+      getM(currentListenItem.id).l = true;
+      saveMastery();
+      showToast('リスニングをマスター済みにしました');
+      nextListenQuestion();
+    });
+    document.getElementById('l-btn-next').addEventListener('click', nextListenQuestion);
+    document.getElementById('l-review-all').addEventListener('click', () => {
+      phrases.forEach(p => { getM(p.id).l = false; });
+      saveMastery();
+      nextListenQuestion();
+    });
+
+    // =========================================================================
+    // 6. Tab 2: Speaking Test
+    // =========================================================================
+    function nextSpeakQuestion() {
+      const pool = phrases.filter(p => !getM(p.id).s);
+      const card = document.getElementById('s-card');
+      const empty = document.getElementById('s-empty');
+      if (pool.length === 0) {
+        card.classList.add('hidden');
+        empty.classList.remove('hidden');
+        currentSpeakItem = null;
+        return;
+      }
+      card.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      currentSpeakItem = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('s-cat').textContent = currentSpeakItem.cat;
+      document.getElementById('s-jp').textContent = currentSpeakItem.jp;
+      document.getElementById('s-zh').textContent = currentSpeakItem.zh;
+      document.getElementById('s-pinyin').textContent = currentSpeakItem.pinyin;
+      document.getElementById('s-kana').textContent = currentSpeakItem.kana;
+      document.getElementById('s-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${currentSpeakItem.grammar || '（文法解説は登録されていません）'}`;
+      document.getElementById('s-hint-box').classList.add('hidden');
+      document.getElementById('s-result').classList.add('hidden');
+      document.getElementById('s-status').textContent = 'ボタンを押してマイクで発音してください';
+    }
+
+    document.getElementById('s-hint-toggle').addEventListener('click', () => {
+      document.getElementById('s-hint-box').classList.toggle('hidden');
+    });
+    document.getElementById('s-model-play').addEventListener('click', () => {
+      if (currentSpeakItem) speakZh(currentSpeakItem.zh, 0.9);
+    });
+    document.getElementById('s-skip-next').addEventListener('click', nextSpeakQuestion);
+    document.getElementById('s-skip-master').addEventListener('click', () => {
+      if (!currentSpeakItem) return;
+      getM(currentSpeakItem.id).s = true;
+      saveMastery();
+      showToast('スピーキングをマスター済みにしました');
+      nextSpeakQuestion();
+    });
+    document.getElementById('s-btn-master').addEventListener('click', () => {
+      if (!currentSpeakItem) return;
+      getM(currentSpeakItem.id).s = true;
+      saveMastery();
+      showToast('マスター済みにしました！');
+      nextSpeakQuestion();
+    });
+    document.getElementById('s-btn-next').addEventListener('click', nextSpeakQuestion);
+    document.getElementById('s-review-all').addEventListener('click', () => {
+      phrases.forEach(p => { getM(p.id).s = false; });
+      saveMastery();
+      nextSpeakQuestion();
+    });
+
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = 'zh-TW';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListeningMic = true;
+        document.getElementById('s-mic-btn').classList.add('pulse-ring');
+        document.getElementById('s-mic-label').textContent = '聞き取り中...';
+        document.getElementById('s-status').textContent = 'どうぞ話してください';
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (!currentSpeakItem) return;
+        const score = calcSimilarity(currentSpeakItem.zh, transcript);
+        const pass = score >= 60;
+
+        const res = document.getElementById('s-result');
+        res.className = `rounded-xl p-4 border space-y-2.5 text-center ${pass ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
+        document.getElementById('s-score').textContent = `${score}% 一致`;
+        document.getElementById('s-score').className = `text-2xl font-bold ${pass ? 'text-emerald-700' : 'text-rose-700'}`;
+        document.getElementById('s-recognized').textContent = transcript;
+        document.getElementById('s-pass-msg').textContent = pass ? '🎉 合格！通じる発音です' : 'もう少し！お手本を聞いて再挑戦しましょう';
+        document.getElementById('s-pass-msg').className = `text-xs font-bold ${pass ? 'text-emerald-700' : 'text-rose-700'}`;
+        document.getElementById('s-res-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${currentSpeakItem.grammar || '（文法解説は登録されていません）'}`;
+        document.getElementById('s-btn-master').classList.toggle('hidden', !pass);
+        res.classList.remove('hidden');
+      };
+
+      recognition.onerror = () => {
+        document.getElementById('s-status').textContent = '認識できませんでした。もう一度お試しください。';
+      };
+
+      recognition.onend = () => {
+        isListeningMic = false;
+        document.getElementById('s-mic-btn').classList.remove('pulse-ring');
+        document.getElementById('s-mic-label').textContent = '押して話す';
+      };
+    } else {
+      document.getElementById('sr-warning').classList.remove('hidden');
+    }
+
+    document.getElementById('s-mic-btn').addEventListener('click', () => {
+      if (!recognition) {
+        showToast('音声認識に非対応です');
+        return;
+      }
+      if (isListeningMic) {
+        recognition.stop();
+      } else {
+        try { recognition.start(); } catch (e) {}
+      }
+    });
+
+    // =========================================================================
+    // 7. Tab 3: Q&A Simulation
+    // =========================================================================
+    function renderQA() {
+      const item = QA_LIST[qaIndex];
+      document.getElementById('qa-counter').textContent = `${qaIndex + 1} / ${QA_LIST.length}`;
+      document.getElementById('qa-q-zh').textContent = item.qZh;
+      document.getElementById('qa-q-pinyin').textContent = item.qPinyin;
+      document.getElementById('qa-q-jp').textContent = item.qJp;
+      document.getElementById('qa-q-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${item.qGrammar || ''}`;
+
+      const repBox = document.getElementById('qa-replies');
+      repBox.innerHTML = '';
+      item.replies.forEach(r => {
+        const div = document.createElement('button');
+        div.type = 'button';
+        div.className = 'w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 transition space-y-1 active:scale-[0.98]';
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-base font-bold font-zh text-slate-900">${r.zh}</span>
+            <span class="text-xs text-emerald-700 font-bold">🔊</span>
+          </div>
+          <div class="text-[11px] text-emerald-700">${r.pinyin}</div>
+          <div class="text-xs text-slate-600">${r.jp}</div>
+          ${r.grammar ? `<div class="mt-1.5 p-2 rounded-lg bg-sky-50 border border-sky-200 text-[11px] text-sky-900 leading-relaxed"><span class="font-bold">💡 </span>${r.grammar}</div>` : ''}
+        `;
+        div.addEventListener('click', () => speakZh(r.zh, 0.95));
+        repBox.appendChild(div);
+      });
+    }
+
+    document.getElementById('qa-play-normal').addEventListener('click', () => speakZh(QA_LIST[qaIndex].qZh, 1.0));
+    document.getElementById('qa-play-slow').addEventListener('click', () => speakZh(QA_LIST[qaIndex].qZh, 0.65));
+    document.getElementById('qa-prev').addEventListener('click', () => {
+      qaIndex = (qaIndex - 1 + QA_LIST.length) % QA_LIST.length;
+      renderQA();
+    });
+    document.getElementById('qa-next').addEventListener('click', () => {
+      qaIndex = (qaIndex + 1) % QA_LIST.length;
+      renderQA();
+    });
+
+    // =========================================================================
+    // 8. Tab 4: Free Pronunciation Check (250+ Char Tone & Pinyin Dictionary)
+    // =========================================================================
+    const BASE_CHAR_PINYIN = {
+      '我':'wǒ','你':'nǐ','他':'tā','她':'tā','它':'tā','們':'men','這':'zhè','那':'nà','哪':'nǎ','個':'ge',
+      '的':'de','了':'le','嗎':'ma','呢':'ne','吧':'ba','啊':'a','喔':'o','哦':'o','啦':'la','嘛':'ma',
+      '是':'shì','不':'bù','沒':'méi','有':'yǒu','在':'zài','去':'qù','來':'lái','到':'dào','要':'yào','會':'huì',
+      '能':'néng','可':'kě','以':'yǐ','想':'xiǎng','愛':'ài','喜':'xǐ','歡':'huān','知':'zhī','道':'dào','懂':'dǒng',
+      '聽':'tīng','說':'shuō','講':'jiǎng','讀':'dú','寫':'xiě','看':'kàn','吃':'chī','喝':'hē','買':'mǎi','賣':'mài',
+      '給':'gěi','找':'zhǎo','問':'wèn','答':'dá','幫':'bāng','忙':'máng','等':'děng','坐':'zuò','站':'zhàn','走':'zǒu',
+      '回':'huí','出':'chū','進':'jìn','開':'kāi','關':'guān','上':'shàng','下':'xià','中':'zhōng','前':'qián','後':'hòu',
+      '裡':'lǐ','外':'wài','左':'zuǒ','右':'yòu','大':'dà','小':'xiǎo','多':'duō','少':'shǎo','好':'hǎo','壞':'huài',
+      '對':'duì','錯':'cuò','快':'kuài','慢':'màn','高':'gāo','矮':'ǎi','長':'cháng','短':'duǎn','新':'xīn','舊':'jiù',
+      '冷':'lěng','熱':'rè','早':'zǎo','晚':'wǎn','安':'ān','謝':'xiè','請':'qǐng','起':'qǐ','床':'chuáng','睡':'shuì',
+      '覺':'jiào','洗':'xǐ','澡':'zǎo','衣':'yī','服':'fu','飽':'bǎo','餓':'è','渴':'kě','累':'lèi','痛':'tòng',
+      '辣':'là','甜':'tián','酸':'suān','苦':'kǔ','鹹':'xián','香':'xiāng','臭':'chòu','貴':'guì','便':'pián','宜':'yí',
+      '錢':'qián','塊':'kuài','元':'yuán','點':'diǎn','分':'fēn','秒':'miǎo','年':'nián','月':'yuè','日':'rì','天':'tiān',
+      '今':'jīn','明':'míng','昨':'zuó','時':'shí','候':'hòu','現':'xiàn','剛':'gāng','再':'zài','又':'yòu','還':'hái',
+      '也':'yě','都':'dōu','很':'hěn','太':'tài','真':'zhēn','最':'zuì','更':'gèng','只':'zhǐ','就':'jiù','才':'cái',
+      '一':'yī','二':'èr','兩':'liǎng','三':'sān','四':'sì','五':'wǔ','六':'liù','七':'qī','八':'bā','九':'jiǔ',
+      '十':'shí','百':'bǎi','千':'qiān','萬':'wàn','零':'líng','幾':'jǐ','什':'shén','麼':'me','怎':'zěn','樣':'yàng',
+      '因':'yīn','為':'wèi','所':'suǒ','但':'dàn','或':'huò','者':'zhě','跟':'gēn','和':'hé','把':'bǎ','被':'bèi',
+      '從':'cóng','往':'wǎng','離':'lí','比':'bǐ','像':'xiàng','每':'měi','各':'gè','別':'bié','讓':'ràng','叫':'jiào',
+      '人':'rén','家':'jiā','爸':'bà','媽':'mā','哥':'gē','姐':'jiě','弟':'dì','妹':'mèi','朋':'péng','友':'yǒu',
+      '老':'lǎo','師':'shī','學':'xué','生':'shēng','同':'tóng','事':'shì','台':'tái','臺':'tái','灣':'wān','本':'běn',
+      '華':'huá','語':'yǔ','文':'wén','字':'zì','話':'huà','音':'yīn','水':'shuǐ','茶':'chá','飯':'fàn','菜':'cài',
+      '麵':'miàn','湯':'tāng','肉':'ròu','魚':'yú','蛋':'dàn','果':'guǒ','冰':'bīng','糖':'táng','杯':'bēi','碗':'wǎn',
+      '盤':'pán','筷':'kuài','子':'zi','門':'mén','房':'fáng','間':'jiān','廁':'cè','路':'lù','車':'chē','機':'jī',
+      '場':'chǎng','店':'diàn','市':'shì','夜':'yè','拍':'pāi','照':'zhào','散':'sàn','步':'bù','玩':'wán','東':'dōng',
+      '西':'xi','題':'tí','係':'xì','心':'xīn','招':'zhāo','待':'dài','正':'zhèng','密':'mì','碼':'mǎ','需':'xū',
+      '確':'què','認':'rèn','親':'qīn','切':'qiè','概':'gài','見':'jiàn','次':'cì','得':'de','過':'guò','著':'zhe',
+      '呀':'ya','名':'míng','姓':'xìng','住':'zhù','送':'sòng','拿':'ná','放':'fàng','打':'dǎ','電':'diàn','用':'yòng',
+      '試':'shì','帶':'dài','穿':'chuān','換':'huàn','擦':'cā','吹':'chuī','乾':'gān','淨':'jìng','髒':'zāng','重':'zhòng',
+      '輕':'qīng','遠':'yuǎn','近':'jìn','煩':'fán','怕':'pà','急':'jí','氣':'qì','笑':'xiào','哭':'kū','病':'bìng',
+      '藥':'yào','醫':'yī','院':'yuàn','雨':'yǔ','風':'fēng','陽':'yáng','雲':'yún','貓':'māo','狗':'gǒu','鳥':'niǎo',
+      '花':'huā','草':'cǎo','樹':'shù','山':'shān','海':'hǎi','河':'hé','島':'dǎo','票':'piào','卡':'kǎ','悠':'yōu',
+      '遊':'yóu','捷':'jié','運':'yùn','公':'gōng','鐵':'tiě','號':'hào','層':'céng','樓':'lóu','紅':'hóng','藍':'lán',
+      '綠':'lǜ','黃':'huáng','白':'bái','黑':'hēi','粉':'fěn','灰':'huī','顏':'yán','色':'sè','意':'yì','思':'si',
+      '常':'cháng','非':'fēi','特':'tè','定':'dìng','應':'yīng','該':'gāi','當':'dāng','然':'rán','已':'yǐ','經':'jīng',
+      '完':'wán','成':'chéng','準':'zhǔn','備':'bèi','始':'shǐ','結':'jié','束':'shù','換':'huàn','停':'tíng','記':'jì',
+      '忘':'wàng','認':'rèn','識':'shí','介':'jiè','紹':'shào','歡':'huān','迎':'yíng','再':'zài','拜':'bài','您':'nín',
+      '咱':'zán','哪':'nǎ','兒':'ér','裏':'lǐ','邊':'biān','旁':'páng','面':'miàn','底':'dǐ','附':'fù','這':'zhè',
+      '些':'xiē','位':'wèi','張':'zhāng','支':'zhī','隻':'zhī','件':'jiàn','條':'tiáo','雙':'shuāng','頂':'dǐng','種':'zhǒng'
+    };
+
+    let CHAR_PINYIN_MAP = { ...BASE_CHAR_PINYIN };
+
+    function buildPinyinMap() {
+      const addPair = (zhStr, pyStr) => {
+        if (!zhStr || !pyStr || pyStr === '-') return;
+        const zhChars = [...zhStr].filter(c => /[\u4e00-\u9fff]/.test(c));
+        const pyTokens = pyStr.replace(/[?!.,，。？！、]/g, ' ').trim().split(/\s+/).filter(Boolean);
+        if (zhChars.length === pyTokens.length) {
+          zhChars.forEach((ch, idx) => {
+            if (!CHAR_PINYIN_MAP[ch]) CHAR_PINYIN_MAP[ch] = pyTokens[idx];
+          });
+        }
+      };
+      phrases.forEach(p => addPair(p.zh, p.pinyin));
+      QA_LIST.forEach(q => {
+        addPair(q.qZh, q.qPinyin);
+        q.replies.forEach(r => addPair(r.zh, r.pinyin));
+      });
+    }
+
+    function detectTone(pinyin) {
+      if (!pinyin || pinyin === '—') return { num: 0, label: '不明', arrow: '?', cls: 'bg-slate-50 text-slate-400 border-slate-200' };
+      if (/[āēīōūǖ]/.test(pinyin)) return { num: 1, label: '1声', arrow: '→', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      if (/[áéíóúǘ]/.test(pinyin)) return { num: 2, label: '2声', arrow: '↗', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (/[ǎěǐǒǔǚ]/.test(pinyin)) return { num: 3, label: '3声', arrow: '↘↗', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+      if (/[àèìòùǜ]/.test(pinyin)) return { num: 4, label: '4声', arrow: '↘', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      return { num: 5, label: '軽声', arrow: '・', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+    }
+
+    function loadFreeHistory() {
+      try { freeHistory = JSON.parse(localStorage.getItem(STORAGE_FREE_HISTORY) || '[]'); }
+      catch (e) { freeHistory = []; }
+    }
+
+    function saveFreeHistory() {
+      try { localStorage.setItem(STORAGE_FREE_HISTORY, JSON.stringify(freeHistory)); } catch (e) {}
+    }
+
+    function renderFreeHistory() {
+      const box = document.getElementById('f-history');
+      if (!freeHistory.length) {
+        box.innerHTML = '<div class="text-center text-xs text-slate-400 py-3">まだ履歴がありません</div>';
+        return;
+      }
+      box.innerHTML = '';
+      freeHistory.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 flex items-center justify-between gap-2 transition';
+        btn.innerHTML = `
+          <div class="truncate">
+            <div class="text-sm font-bold font-zh text-slate-800 truncate">${item.text}</div>
+            <div class="text-[10px] text-slate-400">${item.time}</div>
+          </div>
+          <span class="text-xs text-indigo-600 font-bold shrink-0">再表示</span>
+        `;
+        btn.addEventListener('click', () => {
+          analyzeAndRenderFree(item.text, false);
+          speakZh(item.text, 0.95);
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function analyzeAndRenderFree(text, saveToHist = true) {
+      currentFreeText = text;
+      document.getElementById('f-text').textContent = text;
+
+      const charsBox = document.getElementById('f-chars');
+      charsBox.innerHTML = '';
+      [...text].forEach(ch => {
+        if (/[\s，。？！、,.?!]/.test(ch)) return;
+        const py = CHAR_PINYIN_MAP[ch] || '—';
+        const tone = detectTone(py);
+        const card = document.createElement('div');
+        card.className = `flex flex-col items-center justify-between min-w-[56px] px-2.5 py-2 rounded-xl border ${tone.cls}`;
+        card.innerHTML = `
+          <span class="text-[11px] font-bold">${py}</span>
+          <span class="text-2xl font-bold font-zh my-0.5 text-slate-900">${ch}</span>
+          <span class="text-[10px] font-bold">${tone.label} ${tone.arrow}</span>
+        `;
+        charsBox.appendChild(card);
+      });
+
+      const normText = normalizeZh(text);
+      const matched = phrases.find(p => {
+        const normP = normalizeZh(p.zh);
+        return normP && (normText.includes(normP) || normP.includes(normText));
+      });
+      const matchBox = document.getElementById('f-match-box');
+      if (matched && normText.length >= 2) {
+        document.getElementById('f-match-jp').textContent = matched.jp;
+        document.getElementById('f-match-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${matched.grammar || '（登録なし）'}`;
+        matchBox.classList.remove('hidden');
+      } else {
+        matchBox.classList.add('hidden');
+      }
+
+      document.getElementById('f-result').classList.remove('hidden');
+
+      if (saveToHist && text.trim()) {
+        const now = new Date();
+        const t = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        freeHistory = [{ text, time: t }, ...freeHistory.filter(h => h.text !== text)].slice(0, 10);
+        saveFreeHistory();
+        renderFreeHistory();
+      }
+    }
+
+    document.getElementById('f-play-normal').addEventListener('click', () => currentFreeText && speakZh(currentFreeText, 1.0));
+    document.getElementById('f-play-slow').addEventListener('click', () => currentFreeText && speakZh(currentFreeText, 0.65));
+    document.getElementById('f-clear-history').addEventListener('click', () => {
+      freeHistory = [];
+      saveFreeHistory();
+      renderFreeHistory();
+      showToast('履歴をクリアしました');
+    });
+
+    if (SpeechRec) {
+      freeRec = new SpeechRec();
+      freeRec.lang = 'zh-TW';
+      freeRec.interimResults = false;
+      freeRec.maxAlternatives = 1;
+
+      freeRec.onstart = () => {
+        isFreeListening = true;
+        document.getElementById('f-mic-btn').classList.add('pulse-ring');
+        document.getElementById('f-mic-label').textContent = '聞き取り中...';
+        document.getElementById('f-status').textContent = 'どうぞ台湾華語を話してください';
+      };
+
+      freeRec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('f-status').textContent = '診断しました！下をご確認ください';
+        analyzeAndRenderFree(transcript, true);
+      };
+
+      freeRec.onerror = () => {
+        document.getElementById('f-status').textContent = '認識できませんでした。もう一度お試しください。';
+      };
+
+      freeRec.onend = () => {
+        isFreeListening = false;
+        document.getElementById('f-mic-btn').classList.remove('pulse-ring');
+        document.getElementById('f-mic-label').textContent = '押して話す';
+      };
+    }
+
+    document.getElementById('f-mic-btn').addEventListener('click', () => {
+      if (!freeRec) {
+        showToast('音声認識に非対応です');
+        return;
+      }
+      if (isFreeListening) {
+        freeRec.stop();
+      } else {
+        try { freeRec.start(); } catch (e) {}
+      }
+    });
+
+    // =========================================================================
+    // 9. Tab 5: List, Filters & Custom Phrase Add
+    // =========================================================================
+    function renderList() {
+      const container = document.getElementById('list-container');
+      container.innerHTML = '';
+
+      const filtered = phrases.filter(p => {
+        const m = getM(p.id);
+        const bothMastered = m.l && m.s;
+        if (listStatusFilter === 'unmastered' && bothMastered) return false;
+        if (listStatusFilter === 'mastered' && !bothMastered) return false;
+        if (listCatFilter !== 'all' && p.cat !== listCatFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="text-center text-xs text-slate-400 py-8 bg-white rounded-2xl border border-slate-200">該当するフレーズがありません</div>';
+        return;
+      }
+
+      filtered.forEach(p => {
+        const m = getM(p.id);
+        const isCustom = p.id >= 1000;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2 shadow-sm';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-0.5 flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${p.cat}</span>
+                ${isCustom ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600">追加</span>' : ''}
+              </div>
+              <div class="text-base font-bold font-zh text-slate-900 pt-0.5">${p.zh}</div>
+              <div class="text-[11px] text-emerald-700 font-medium">${p.pinyin || ''}</div>
+              <div class="text-[11px] text-slate-500">${p.kana || ''}</div>
+              <div class="text-xs font-bold text-slate-800 pt-0.5">${p.jp}</div>
+              ${p.grammar ? `<div class="mt-1.5 p-2 rounded-lg bg-sky-50 border border-sky-200 text-[11px] text-sky-900 leading-relaxed"><span class="font-bold">💡 文法：</span>${p.grammar}</div>` : ''}
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button type="button" class="play-btn w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sm">🔊</button>
+              ${isCustom ? '<button type="button" class="del-btn w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold">🗑</button>' : ''}
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1.5 border-t border-slate-100">
+            <button type="button" class="toggle-l flex-1 py-1.5 rounded-lg text-[11px] font-bold border transition ${m.l ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">
+              ${m.l ? '✓ 聞き取り済' : '👂 未習得'}
+            </button>
+            <button type="button" class="toggle-s flex-1 py-1.5 rounded-lg text-[11px] font-bold border transition ${m.s ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200'}">
+              ${m.s ? '✓ 発話済' : '🎤 未習得'}
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.play-btn').addEventListener('click', () => speakZh(p.zh, 0.95));
+        card.querySelector('.toggle-l').addEventListener('click', () => {
+          getM(p.id).l = !getM(p.id).l;
+          saveMastery();
+          renderList();
+        });
+        card.querySelector('.toggle-s').addEventListener('click', () => {
+          getM(p.id).s = !getM(p.id).s;
+          saveMastery();
+          renderList();
+        });
+        const delBtn = card.querySelector('.del-btn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            customPhrases = customPhrases.filter(cp => cp.id !== p.id);
+            delete mastery[p.id];
+            saveCustom();
+            saveMastery();
+            renderList();
+            showToast('カスタムフレーズを削除しました');
+          });
+        }
+        container.appendChild(card);
+      });
+    }
+
+    // Add form toggle
+    document.getElementById('toggle-add-form').addEventListener('click', () => {
+      const form = document.getElementById('add-phrase-form');
+      const arrow = document.getElementById('add-form-arrow');
+      const hidden = form.classList.toggle('hidden');
+      arrow.textContent = hidden ? '▼' : '▲';
+    });
+
+    // Add new phrase submit
+    document.getElementById('add-phrase-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newItem = {
+        id: Date.now(),
+        cat: document.getElementById('new-cat').value,
+        jp: document.getElementById('new-jp').value.trim(),
+        zh: document.getElementById('new-zh').value.trim(),
+        pinyin: document.getElementById('new-pinyin').value.trim() || '-',
+        kana: document.getElementById('new-kana').value.trim() || '-',
+        grammar: document.getElementById('new-grammar').value.trim() || 'カスタム追加フレーズ'
+      };
+      customPhrases.unshift(newItem);
+      saveCustom();
+      updateBadges();
+      e.target.reset();
+      document.getElementById('add-phrase-form').classList.add('hidden');
+      document.getElementById('add-form-arrow').textContent = '▼';
+      showToast('新しいフレーズを追加しました！');
+      renderList();
+    });
+
+    // Status filter pills
+    document.querySelectorAll('.status-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        listStatusFilter = btn.dataset.status;
+        document.querySelectorAll('.status-pill').forEach(b => {
+          const active = b === btn;
+          b.className = `status-pill px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${active ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600'}`;
+        });
+        renderList();
+      });
+    });
+
+    // Category filter pills
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        listCatFilter = btn.dataset.cat;
+        document.querySelectorAll('.cat-pill').forEach(b => {
+          const active = b === btn;
+          b.className = `cat-pill px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${active ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`;
+        });
+        renderList();
+      });
+    });
+
+    // Reset modal
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    });
+    document.getElementById('modal-cancel').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+    document.getElementById('modal-ok').addEventListener('click', () => {
+      mastery = {};
+      saveMastery();
+      document.getElementById('confirm-modal').classList.add('hidden');
+      renderList();
+      nextListenQuestion();
+      nextSpeakQuestion();
+      showToast('進捗をリセットしました');
+    });
+
+    // =========================================================================
+    // 10. Init
+    // =========================================================================
+    loadData();
+    buildPinyinMap();
+    loadFreeHistory();
+    updateBadges();
+    nextListenQuestion();
+    nextSpeakQuestion();
+    renderQA();
+    renderFreeHistory();
+    renderList();
+  </script>
+</body>
+</html>

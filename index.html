@@ -681,12 +681,25 @@
       showToast(`基準3（地声）: ${baseVoiceHz}Hz`);
     }
 
-    function getToneContourLevels(toneNum, isHalfThird = false) {
+    function getToneContourLevels(toneNum, thirdMode = 'half') {
       if (toneNum === 1) return [5, 5];
       if (toneNum === 2) return [3, 5];
-      if (toneNum === 3) return isHalfThird ? [2, 1] : [2, 1, 4];
+      if (toneNum === 3) {
+        if (thirdMode === 'sandhi2') return [3, 5];
+        if (thirdMode === 'full') return [2, 1, 4];
+        return [2, 1]; // half
+      }
       if (toneNum === 4) return [5, 1];
       return [3, 2.6]; // 軽声
+    }
+
+    function resolveThirdToneMode(items, idx) {
+      const cur = items[idx];
+      if (!cur || cur.tone.num !== 3) return null;
+      const next = items[idx + 1];
+      if (next && next.tone.num === 3) return 'sandhi2'; // 後ろが3声 → 2声化 (3→5)
+      if (!next) return 'full'; // 単独（1文字）または文末 → フル3声 (2→1→4)
+      return 'half'; // 上記以外（後ろが1・2・4声・軽声） → 半3声 (2→1)
     }
 
     function parsePinyinTokens(zh, pinyin) {
@@ -702,10 +715,12 @@
 
       for (let i = 0; i < items.length; i++) {
         const cur = items[i];
-        const next = items[i + 1];
-        const isHalfThird = cur.tone.num === 3 && (!next || next.tone.num !== 0);
-        cur.isHalfThird = isHalfThird;
-        cur.levels = getToneContourLevels(cur.tone.num, isHalfThird);
+        const thirdMode = resolveThirdToneMode(items, i);
+        cur.thirdMode = thirdMode;
+        cur.isHalfThird = thirdMode === 'half';
+        cur.isSandhi2 = thirdMode === 'sandhi2';
+        cur.isFullThird = thirdMode === 'full';
+        cur.levels = getToneContourLevels(cur.tone.num, thirdMode || 'half');
         cur.emphasis = (i === 0 || i === items.length - 1 || cur.tone.num === 1 || cur.tone.num === 4) ? 1.45 : 0.9;
       }
       return items;
@@ -871,13 +886,21 @@
         return;
       }
 
+      const getThirdTag = (it) => {
+        if (it.thirdMode === 'sandhi2') return { short: '2化', title: '5段階: 3→5 (3声+3声で2声化)', badgeCls: 'bg-emerald-200/80 text-emerald-900' };
+        if (it.thirdMode === 'full') return { short: 'フル3', title: '5段階: 2→1→4 (フル3声)', badgeCls: 'bg-amber-300/80 text-amber-950' };
+        if (it.thirdMode === 'half') return { short: '半3', title: '5段階: 2→1 (半三声)', badgeCls: 'bg-amber-200/80 text-amber-900' };
+        return null;
+      };
+
       const badgesHtml = blocks.flatMap(b => b.items).map(it => {
-        const meterText = it.isHalfThird ? '5段階: 2→1 (半三声)' : `5段階: ${it.levels.join('→')}`;
+        const tag = getThirdTag(it);
+        const meterText = tag ? tag.title : `5段階: ${it.levels.join('→')}`;
         return `
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${it.tone.cls}" title="${meterText}">
             <span class="font-zh">${it.ch}</span>
             <span>${it.levels.join('→')}</span>
-            ${it.isHalfThird ? '<span class="px-1 rounded bg-amber-200/80 text-amber-900">半3</span>' : ''}
+            ${tag ? `<span class="px-1 rounded ${tag.badgeCls}">${tag.short}</span>` : ''}
           </span>
         `;
       }).join('');
@@ -886,7 +909,10 @@
         <div data-block-card="${b.index}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 transition">
           <div class="min-w-0">
             <div class="text-xs font-bold font-zh text-slate-800 truncate">${b.zh}</div>
-            <div class="text-[10px] text-slate-500 truncate">${b.items.map(x => `${x.py}(${x.isHalfThird ? '半3' : x.tone.label})`).join(' ')}</div>
+            <div class="text-[10px] text-slate-500 truncate">${b.items.map(x => {
+              const t = getThirdTag(x);
+              return `${x.py}(${t ? t.short : x.tone.label})`;
+            }).join(' ')}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" data-blk-mode="normal" data-blk-idx="${b.index}" class="px-2 py-1 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">🔊</button>
@@ -1351,19 +1377,24 @@
 
       const charsBox = document.getElementById('f-chars');
       charsBox.innerHTML = '';
-      [...text].forEach(ch => {
-        if (/[\s，。？！、,.?!]/.test(ch)) return;
+      const freeChars = [...text].filter(ch => !/[\s，。？！、,.?!]/.test(ch));
+      const freeItems = freeChars.map(ch => {
         const py = CHAR_PINYIN_MAP[ch] || '—';
         const tone = detectTone(py);
-        const isHalfThird = tone.num === 3;
-        const levels = getToneContourLevels(tone.num, isHalfThird);
+        return { ch, py, tone };
+      });
+      freeItems.forEach((it, idx) => {
+        const thirdMode = resolveThirdToneMode(freeItems, idx);
+        const levels = getToneContourLevels(it.tone.num, thirdMode || 'half');
+        const tagLabel = thirdMode === 'sandhi2' ? ' 2化' : (thirdMode === 'full' ? ' フル3' : (thirdMode === 'half' ? ' 半3' : ''));
+        const arrowLabel = thirdMode === 'sandhi2' ? '↗' : (thirdMode === 'half' ? '↘' : it.tone.arrow);
         const card = document.createElement('div');
-        card.className = `flex flex-col items-center justify-between min-w-[62px] px-2.5 py-2 rounded-xl border ${tone.cls}`;
+        card.className = `flex flex-col items-center justify-between min-w-[62px] px-2.5 py-2 rounded-xl border ${it.tone.cls}`;
         card.innerHTML = `
-          <span class="text-[11px] font-bold">${py}</span>
-          <span class="text-2xl font-bold font-zh my-0.5 text-slate-900">${ch}</span>
-          <span class="text-[10px] font-bold">${tone.label} ${tone.arrow}</span>
-          <span class="text-[9px] opacity-80">${levels.join('→')}${isHalfThird ? ' 半3' : ''}</span>
+          <span class="text-[11px] font-bold">${it.py}</span>
+          <span class="text-2xl font-bold font-zh my-0.5 text-slate-900">${it.ch}</span>
+          <span class="text-[10px] font-bold">${it.tone.label} ${arrowLabel}</span>
+          <span class="text-[9px] opacity-80">${levels.join('→')}${tagLabel}</span>
         `;
         charsBox.appendChild(card);
       });

@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台湾ホームステイ華語</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Noto Sans TC"', 'sans-serif'],
+            tc: ['"Noto Sans TC"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            },
+            accent: {
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 横スクロールバーを非表示（タブ用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* タップ時のハイライト調整 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* モーダル表示アニメーション */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    /* 録音中のパルスアニメーション */
+    @keyframes pulseRecord {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .animate-record {
+      animation: pulseRecord 1.3s infinite;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 上部固定ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2">
+      <div class="flex items-center justify-between">
+        <h1 class="text-lg font-bold text-teal-700 flex items-center gap-2 tracking-tight">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-teal-100 text-teal-700 text-sm font-bold">台</span>
+          台湾ホームステイ華語
+        </h1>
+        <span id="phrase-count" class="text-xs font-medium text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">0件</span>
+      </div>
+    </div>
+
+    <!-- シーン切り替えタブ（横スクロール対応） -->
+    <nav class="max-w-lg mx-auto px-2 pb-2 overflow-x-auto no-scrollbar" aria-label="シーン選択">
+      <div id="category-tabs" class="flex items-center gap-2 px-2 w-max">
+        <!-- JSで生成されます -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- メインコンテンツエリア -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-28">
+    <!-- 音声案内トースト -->
+    <div id="toast-msg" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg transition-opacity duration-200 text-center max-w-[90vw]">
+    </div>
+
+    <!-- フレーズ一覧 または 会話例 -->
+    <div id="content-container" class="space-y-4">
+      <!-- JSで描画されます -->
+    </div>
+  </main>
+
+  <!-- 下部固定フッター（表示設定トグル） -->
+  <footer class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+    <div class="max-w-lg mx-auto px-3 py-2.5 flex items-center justify-around gap-2">
+      <button id="toggle-katakana" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-bold transition-colors border">
+        <span class="text-sm font-bold leading-tight">ア</span>
+        <span class="mt-0.5 text-[11px]">カタカナ</span>
+      </button>
+
+      <button id="toggle-pinyin" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-bold transition-colors border">
+        <span class="text-sm font-bold leading-tight">ā</span>
+        <span class="mt-0.5 text-[11px]">ピンイン</span>
+      </button>
+
+      <button id="toggle-favorites" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-medium transition-colors border">
+        <span class="text-sm leading-tight">★</span>
+        <span class="mt-0.5 text-[11px]">お気に入り</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 拡大表示（指差し会話）モーダル -->
+  <div id="zoom-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-tc-text">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-modal relative">
+      <button id="close-modal-btn" type="button" aria-label="閉じる" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-lg font-bold transition-colors">
+        ✕
+      </button>
+      <div class="px-6 pt-10 pb-6 text-center flex flex-col items-center justify-center gap-3">
+        <p id="modal-jp-text" class="text-sm font-medium text-stone-500 bg-stone-100 px-3 py-1 rounded-full"></p>
+        <p id="modal-tc-text" class="font-tc text-4xl sm:text-5xl font-black text-stone-900 leading-snug tracking-wide break-words"></p>
+        <div class="space-y-1 mt-1">
+          <p id="modal-pinyin-text" class="text-base font-semibold text-teal-700"></p>
+          <p id="modal-kana-text" class="text-sm text-stone-500"></p>
+        </div>
+        <!-- モーダル内 発音テスト結果表示エリア -->
+        <div id="modal-pronunciation-result" class="hidden w-full mt-2 text-left"></div>
+      </div>
+      <div class="px-6 pb-6 space-y-2.5">
+        <div class="flex items-center justify-center gap-3">
+          <button id="modal-speak-normal" type="button" class="flex-1 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm">
+            <span>🔊</span> 再生
+          </button>
+          <button id="modal-speak-slow" type="button" class="flex-1 bg-accent-500 hover:bg-accent-600 active:scale-95 text-white font-bold py-3 px-4 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm">
+            <span>🐢</span> ゆっくり
+          </button>
+        </div>
+        <button id="modal-mic-btn" type="button" class="w-full bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 font-bold py-3 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm">
+          <span>🎤</span> 発音テスト
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. データ定義（全8カテゴリ・55フレーズ ＆ 会話例3シーン）
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'home', label: '帰宅・挨拶' },
+      { id: 'dinner', label: '夜ご飯' },
+      { id: 'bath', label: 'お風呂・就寝' },
+      { id: 'morning', label: '朝・お出かけ' },
+      { id: 'chores', label: 'お手伝い・家事' },
+      { id: 'feeling', label: '体調・気持ち' },
+      { id: 'common', label: 'よく使う一言' },
+      { id: 'dialog', label: '会話例' }
+    ];
+
+    const PHRASES = [
+      // --- 1. 帰宅・挨拶 (8フレーズ) ---
+      { id: 'home-1', category: 'home', jp: 'おかえりなさい！', tc: '你回來了！', pinyin: 'nǐ huí lái le!', kana: 'ニー フイ ライ ラ' },
+      { id: 'home-2', category: 'home', jp: 'お仕事お疲れさまです。', tc: '工作辛苦了。', pinyin: 'gōng zuò xīn kǔ le.', kana: 'ゴン ズオ シン クー ラ' },
+      { id: 'home-3', category: 'home', jp: '今日はどうでしたか？', tc: '今天還好嗎？', pinyin: 'jīn tiān hái hǎo ma?', kana: 'ジン ティエン ハイ ハオ マ？' },
+      { id: 'home-4', category: 'home', jp: 'ただいま戻りました。', tc: '我回來了。', pinyin: 'wǒ huí lái le.', kana: 'ウォー フイ ライ ラ' },
+      { id: 'home-5', category: 'home', jp: '今日はとても楽しかったです。', tc: '今天很開心。', pinyin: 'jīn tiān hěn kāi xīn.', kana: 'ジン ティエン ヘン カイ シン' },
+      { id: 'home-6', category: 'home', jp: '少し疲れました。', tc: '我有點累。', pinyin: 'wǒ yǒu diǎn lèi.', kana: 'ウォー ヨウ ディエン レイ' },
+      { id: 'home-7', category: 'home', jp: '今日はとても暑かったですね。', tc: '今天好熱喔。', pinyin: 'jīn tiān hǎo rè o.', kana: 'ジン ティエン ハオ ラー オ' },
+      { id: 'home-8', category: 'home', jp: 'こんばんは。', tc: '晚安（晚上好）。', pinyin: 'wǎn ān (wǎn shang hǎo).', kana: 'ワン アン（ワン シャン ハオ）' },
+
+      // --- 2. 夜ご飯 (10フレーズ) ---
+      { id: 'dinner-1', category: 'dinner', jp: 'お腹すきましたか？', tc: '你餓了嗎？', pinyin: 'nǐ è le ma?', kana: 'ニー アー ラ マ？' },
+      { id: 'dinner-2', category: 'dinner', jp: '今日の夜ご飯は何ですか？', tc: '今天晚餐吃什麼？', pinyin: 'jīn tiān wǎn cān chī shén me?', kana: 'ジン ティエン ワン ツァン チー シェン マ？' },
+      { id: 'dinner-3', category: 'dinner', jp: 'いただきます。', tc: '我開動了！', pinyin: 'wǒ kāi dòng le!', kana: 'ウォー カイ ドン ラ！' },
+      { id: 'dinner-4', category: 'dinner', jp: 'とてもおいしいです！', tc: '很好吃！', pinyin: 'hěn hǎo chī!', kana: 'ヘン ハオ チー！' },
+      { id: 'dinner-5', category: 'dinner', jp: 'ごちそうさまでした。', tc: '我吃飽了，謝謝！', pinyin: 'wǒ chī bǎo le, xiè xie!', kana: 'ウォー チー バオ ラ、シエ シエ！' },
+      { id: 'dinner-6', category: 'dinner', jp: 'もう少しいただけますか？', tc: '可以再給我一點嗎？', pinyin: 'kě yǐ zài gěi wǒ yì diǎn ma?', kana: 'クー イー ザイ ゲイ ウォー イー ディエン マ？' },
+      { id: 'dinner-7', category: 'dinner', jp: 'もうお腹いっぱいです。', tc: '我已經吃飽了。', pinyin: 'wǒ yǐ jīng chī bǎo le.', kana: 'ウォー イー ジン チー バオ ラ' },
+      { id: 'dinner-8', category: 'dinner', jp: '少し辛いです。', tc: '有點辣。', pinyin: 'yǒu diǎn là.', kana: 'ヨウ ディエン ラー' },
+      { id: 'dinner-9', category: 'dinner', jp: 'これは何という料理ですか？', tc: '這是什麼菜？', pinyin: 'zhè shì shén me cài?', kana: 'ジェ シー シェン マ ツァイ？' },
+      { id: 'dinner-10', category: 'dinner', jp: 'お水を一杯ください。', tc: '可以給我一杯水嗎？', pinyin: 'kě yǐ gěi wǒ yì bēi shuǐ ma?', kana: 'クー イー ゲイ ウォー イー ベイ シュイ マ？' },
+
+      // --- 3. お風呂・就寝 (7フレーズ) ---
+      { id: 'bath-1', category: 'bath', jp: 'お風呂に入ってもいいですか？', tc: '我可以去洗澡嗎？', pinyin: 'wǒ kě yǐ qù xǐ zǎo ma?', kana: 'ウォー クー イー チュー シー ザオ マ？' },
+      { id: 'bath-2', category: 'bath', jp: '先にどうぞ。', tc: '你先請。', pinyin: 'nǐ xiān qǐng.', kana: 'ニー シエン チン' },
+      { id: 'bath-3', category: 'bath', jp: 'お風呂から上がりました。', tc: '我洗好了。', pinyin: 'wǒ xǐ hǎo le.', kana: 'ウォー シー ハオ ラ' },
+      { id: 'bath-4', category: 'bath', jp: 'お湯が出ません。', tc: '沒有熱水。', pinyin: 'méi yǒu rè shuǐ.', kana: 'メイ ヨウ ラー シュイ' },
+      { id: 'bath-5', category: 'bath', jp: 'もう寝ますね。', tc: '我要去睡覺了。', pinyin: 'wǒ yào qù shuì jiào le.', kana: 'ウォー ヤオ チュー シュイ ジャオ ラ' },
+      { id: 'bath-6', category: 'bath', jp: 'おやすみなさい。', tc: '晚安。', pinyin: 'wǎn ān.', kana: 'ワン アン' },
+      { id: 'bath-7', category: 'bath', jp: '良い夢を。', tc: '祝你好夢。', pinyin: 'zhù nǐ hǎo mèng.', kana: 'ジュ ニー ハオ モン' },
+
+      // --- 4. 朝・お出かけ (8フレーズ) ---
+      { id: 'morning-1', category: 'morning', jp: 'おはようございます！', tc: '早安！', pinyin: 'zǎo ān!', kana: 'ザオ アン！' },
+      { id: 'morning-2', category: 'morning', jp: 'よく眠れましたか？', tc: '睡得好嗎？', pinyin: 'shuì de hǎo ma?', kana: 'シュイ ダ ハオ マ？' },
+      { id: 'morning-3', category: 'morning', jp: '行ってきます。', tc: '我出門了。', pinyin: 'wǒ chū mén le.', kana: 'ウォー チュー メン ラ' },
+      { id: 'morning-4', category: 'morning', jp: '行ってらっしゃい。', tc: '路上小心。', pinyin: 'lù shàng xiǎo xīn.', kana: 'ルー シャン シャオ シン' },
+      { id: 'morning-5', category: 'morning', jp: '今日は何時に帰りますか？', tc: '今天幾點回家？', pinyin: 'jīn tiān jǐ diǎn huí jiā?', kana: 'ジン ティエン ジー ディエン フイ ジャー？' },
+      { id: 'morning-6', category: 'morning', jp: '夜ご飯は外で食べてきます。', tc: '我今天在外面吃晚餐。', pinyin: 'wǒ jīn tiān zài wài miàn chī wǎn cān.', kana: 'ウォー ジン ティエン ザイ ワイ ミエン チー ワン ツァン' },
+      { id: 'morning-7', category: 'morning', jp: 'ちょっとコンビニに行ってきます。', tc: '我去一下便利商店。', pinyin: 'wǒ qù yí xià biàn lì shāng diàn.', kana: 'ウォー チュー イー シャー ビエン リー シャン ディエン' },
+      { id: 'morning-8', category: 'morning', jp: '鍵を持つのを忘れないでね。', tc: '記得帶鑰匙喔。', pinyin: 'jì de dài yào shi o.', kana: 'ジー ダ ダイ ヤオ シー オ' },
+
+      // --- 5. お手伝い・家事 (6フレーズ) ---
+      { id: 'chores-1', category: 'chores', jp: '何か手伝いましょうか？', tc: '需要我幫忙嗎？', pinyin: 'xū yào wǒ bāng máng ma?', kana: 'シュー ヤオ ウォー バン マン マ？' },
+      { id: 'chores-2', category: 'chores', jp: '私がお皿を洗います。', tc: '我來洗碗。', pinyin: 'wǒ lái xǐ wǎn.', kana: 'ウォー ライ シー ワン' },
+      { id: 'chores-3', category: 'chores', jp: 'ゴミはどこに捨てればいいですか？', tc: '垃圾要丟在哪裡？', pinyin: 'lè sè yào diū zài nǎ lǐ?', kana: 'ラー サー ヤオ ディウ ザイ ナー リー？' },
+      { id: 'chores-4', category: 'chores', jp: '洗濯機を使ってもいいですか？', tc: '我可以用洗衣機嗎？', pinyin: 'wǒ kě yǐ yòng xǐ yī jī ma?', kana: 'ウォー クー イー ヨン シー イー ジー マ？' },
+      { id: 'chores-5', category: 'chores', jp: 'テーブルを拭きますね。', tc: '我來擦桌子。', pinyin: 'wǒ lái cā zhuō zi.', kana: 'ウォー ライ ツァー ジュオ ズ' },
+      { id: 'chores-6', category: 'chores', jp: 'トイレットペーパーはどこですか？', tc: '衛生紙在哪裡？', pinyin: 'wèi shēng zhǐ zài nǎ lǐ?', kana: 'ウェイ シェン ジー ザイ ナー リー？' },
+
+      // --- 6. 体調・気持ち (6フレーズ) ---
+      { id: 'feeling-1', category: 'feeling', jp: 'ちょっと具合が悪いです。', tc: '我有點不舒服。', pinyin: 'wǒ yǒu diǎn bù shū fú.', kana: 'ウォー ヨウ ディエン ブー シュー フー' },
+      { id: 'feeling-2', category: 'feeling', jp: 'とても嬉しいです。', tc: '我很開心。', pinyin: 'wǒ hěn kāi xīn.', kana: 'ウォー ヘン カイ シン' },
+      { id: 'feeling-3', category: 'feeling', jp: '心配しないでください。', tc: '別擔心。', pinyin: 'bié dān xīn.', kana: 'ビエ ダン シン' },
+      { id: 'feeling-4', category: 'feeling', jp: '少し寒いです。', tc: '有點冷。', pinyin: 'yǒu diǎn lěng.', kana: 'ヨウ ディエン レン' },
+      { id: 'feeling-5', category: 'feeling', jp: 'エアコンをつけてもいいですか？', tc: '可以開冷氣嗎？', pinyin: 'kě yǐ kāi lěng qì ma?', kana: 'クー イー カイ レン チー マ？' },
+      { id: 'feeling-6', category: 'feeling', jp: 'Wi-Fiのパスワードを教えてください。', tc: '請問 Wi-Fi 密碼是多少？', pinyin: 'qǐng wèn Wi-Fi mì mǎ shì duō shǎo?', kana: 'チン ウェン ワイファイ ミー マー シー ドゥオ シャオ？' },
+
+      // --- 7. よく使う一言 (10フレーズ) ---
+      { id: 'common-1', category: 'common', jp: 'ありがとうございます。', tc: '謝謝。', pinyin: 'xiè xie.', kana: 'シエ シエ' },
+      { id: 'common-2', category: 'common', jp: 'どういたしまして。', tc: '不會！', pinyin: 'bú huì!', kana: 'ブー フイ！' },
+      { id: 'common-3', category: 'common', jp: 'すみません／ごめんなさい。', tc: '不好意思。', pinyin: 'bù hǎo yì si.', kana: 'ブー ハオ イー スー' },
+      { id: 'common-4', category: 'common', jp: '大丈夫です／問題ないです。', tc: '沒關係。', pinyin: 'méi guān xì.', kana: 'メイ グワン シー' },
+      { id: 'common-5', category: 'common', jp: 'わかりました／いいですよ。', tc: '好的。', pinyin: 'hǎo de.', kana: 'ハオ ダ' },
+      { id: 'common-6', category: 'common', jp: 'なるほど／そうなんですね。', tc: '原來如此。', pinyin: 'yuán lái rú cǐ.', kana: 'ユエン ライ ルー ツ' },
+      { id: 'common-7', category: 'common', jp: 'もう一度ゆっくり言ってください。', tc: '請再說慢一點。', pinyin: 'qǐng zài shuō màn yì diǎn.', kana: 'チン ザイ シュオ マン イー ディエン' },
+      { id: 'common-8', category: 'common', jp: 'これは中国語で何と言いますか？', tc: '這個中文怎麼說？', pinyin: 'zhè ge zhōng wén zěn me shuō?', kana: 'ジェ ガ ジョン ウェン ゼン マ シュオ？' },
+      { id: 'common-9', category: 'common', jp: 'ちょっと待ってください。', tc: '等一下。', pinyin: 'děng yí xià.', kana: 'デン イー シャー' },
+      { id: 'common-10', category: 'common', jp: '本当ですか？', tc: '真的嗎？', pinyin: 'zhēn de ma?', kana: 'ジェン ダ マ？' }
+    ];
+
+    const DIALOGUES = [
+      {
+        title: 'お父さんが帰ってきたとき',
+        badge: '17:00 帰宅',
+        messages: [
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'おかえりなさい！お仕事お疲れさまです。',
+            tc: '你回來了！工作辛苦了。',
+            pinyin: 'nǐ huí lái le! gōng zuò xīn kǔ le.',
+            kana: 'ニー フイ ライ ラ！ ゴン ズオ シン クー ラ'
+          },
+          {
+            role: 'host',
+            speaker: 'お父さん',
+            jp: 'ただいま！今日はどうだった？',
+            tc: '我回來了！今天過得怎麼樣？',
+            pinyin: 'wǒ huí lái le! jīn tiān guò de zěn me yàng?',
+            kana: 'ウォー フイ ライ ラ！ ジン ティエン グオ ダ ゼン マ ヤン？'
+          },
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'とても楽しかったです！今日の夜ご飯は何ですか？',
+            tc: '今天很開心！今天晚餐吃什麼？',
+            pinyin: 'jīn tiān hěn kāi xīn! jīn tiān wǎn cān chī shén me?',
+            kana: 'ジン ティエン ヘン カイ シン！ ジン ティエン ワン ツァン チー シェン マ？'
+          },
+          {
+            role: 'host',
+            speaker: 'お父さん',
+            jp: '今日は牛肉麺を食べようか！',
+            tc: '我們今天吃牛肉麵吧！',
+            pinyin: 'wǒ men jīn tiān chī niú ròu miàn ba!',
+            kana: 'ウォー メン ジン ティエン チー ニウ ロウ ミエン バ！'
+          }
+        ]
+      },
+      {
+        title: '夜ご飯を食べるとき',
+        badge: '18:30 夕食',
+        messages: [
+          {
+            role: 'host',
+            speaker: 'ホストファミリー',
+            jp: 'ご飯できたよ！食べて食べて。',
+            tc: '晚餐好了！快吃吧。',
+            pinyin: 'wǎn cān hǎo le! kuài chī ba.',
+            kana: 'ワン ツァン ハオ ラ！ クワイ チー バ'
+          },
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'いただきます！これは何という料理ですか？',
+            tc: '我開動了！這是什麼菜？',
+            pinyin: 'wǒ kāi dòng le! zhè shì shén me cài?',
+            kana: 'ウォー カイ ドン ラ！ ジェ シー シェン マ ツァイ？'
+          },
+          {
+            role: 'host',
+            speaker: 'ホストファミリー',
+            jp: '三杯雞（台湾の甘辛チキン）だよ。おいしい？',
+            tc: '這是三杯雞，好吃嗎？',
+            pinyin: 'zhè shì sān bēi jī, hǎo chī ma?',
+            kana: 'ジェ シー サン ベイ ジー、ハオ チー マ？'
+          },
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'とてもおいしいです！ごちそうさまでした。',
+            tc: '很好吃！我吃飽了，謝謝！',
+            pinyin: 'hěn hǎo chī! wǒ chī bǎo le, xiè xie!',
+            kana: 'ヘン ハオ チー！ ウォー チー バオ ラ、シエ シエ！'
+          }
+        ]
+      },
+      {
+        title: '朝お出かけするとき',
+        badge: '08:00 朝',
+        messages: [
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'おはようございます！行ってきます。',
+            tc: '早安！我出門了。',
+            pinyin: 'zǎo ān! wǒ chū mén le.',
+            kana: 'ザオ アン！ ウォー チュー メン ラ'
+          },
+          {
+            role: 'host',
+            speaker: 'ホストファミリー',
+            jp: '行ってらっしゃい。鍵を持つのを忘れないでね。',
+            tc: '路上小心。記得帶鑰匙喔。',
+            pinyin: 'lù shàng xiǎo xīn. jì de dài yào shi o.',
+            kana: 'ルー シャン シャオ シン。ジー ダ ダイ ヤオ シー オ'
+          },
+          {
+            role: 'me',
+            speaker: 'あなた',
+            jp: 'わかりました、ありがとう！夜ご飯は外で食べてきます。',
+            tc: '好的，謝謝！我今天在外面吃晚餐。',
+            pinyin: 'hǎo de, xiè xie! wǒ jīn tiān zài wài miàn chī wǎn cān.',
+            kana: 'ハオ ダ、シエ シエ！ ウォー ジン ティエン ザイ ワイ ミエン チー ワン ツァン'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. アプリの状態管理（ピンイン・カタカナは初期値ON）
+    // =========================================================================
+    const STORAGE_KEY_FAVS = 'tw_homestay_favs_v1';
+    let state = {
+      activeCategory: 'home',
+      showKatakana: true,
+      showPinyin: true,
+      onlyFavorites: false,
+      favorites: loadFavorites(),
+      modalItem: null,
+      recordingTargetId: null,
+      recordingContext: null,
+      pronunciationResults: {}
+    };
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FAVS);
+        return raw ? JSON.parse(raw) : ['home-1', 'home-2'];
+      } catch (e) {
+        return ['home-1', 'home-2'];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify(state.favorites));
+      } catch (e) {
+        // ストレージ制限時は無視
+      }
+    }
+
+    // =========================================================================
+    // 3. 音声読み上げ機能（Web Speech API: zh-TW）
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast-msg');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function speakTaiwanese(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('お使いのブラウザは音声読み上げに対応していません');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        // カッコ書きの補足がある場合はメインの台湾華語のみ読み上げる
+        const cleanText = text.replace(/（.*?）/g, '');
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'zh-TW';
+        utterance.rate = rate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const twVoice = voices.find(v => v.lang === 'zh-TW' || v.lang === 'zh_TW')
+          || voices.find(v => v.lang.startsWith('zh-'));
+        if (twVoice) {
+          utterance.voice = twVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('音声を再生できませんでした');
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        showToast('音声再生でエラーが発生しました');
+      }
+    }
+
+    if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    // =========================================================================
+    // 4. 発音テスト（Web Speech API: SpeechRecognition / zh-TW）
+    // =========================================================================
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRecognition = null;
+
+    function normalizeForCompare(str) {
+      return String(str || '')
+        .replace(/（.*?）/g, '')
+        .replace(/[\s　。、！!？?，,．.「」『』（）()：:；;~〜・]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function levenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function calculateSimilarity(target, spoken) {
+      const normTarget = normalizeForCompare(target);
+      const normSpoken = normalizeForCompare(spoken);
+      if (!normTarget && !normSpoken) return 100;
+      if (!normTarget || !normSpoken) return 0;
+      const dist = levenshteinDistance(normTarget, normSpoken);
+      const maxLen = Math.max(normTarget.length, normSpoken.length);
+      return Math.round(((maxLen - dist) / maxLen) * 100);
+    }
+
+    function buildHighlightHtml(target, spoken, mode) {
+      const normTarget = normalizeForCompare(target);
+      const normSpoken = normalizeForCompare(spoken);
+      const chars = mode === 'target' ? Array.from(normTarget) : Array.from(normSpoken);
+      const otherSet = new Set(Array.from(mode === 'target' ? normSpoken : normTarget));
+
+      return chars.map(ch => {
+        const isMatch = otherSet.has(ch);
+        if (isMatch) {
+          return `<span class="text-stone-800">${escapeHtml(ch)}</span>`;
+        }
+        return `<span class="bg-rose-100 text-rose-700 font-bold px-0.5 rounded">${escapeHtml(ch)}</span>`;
+      }).join('');
+    }
+
+    function buildResultHtml(result) {
+      if (!result) return '';
+      if (result.errorMsg) {
+        return `
+          <div class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 leading-relaxed">
+            <p class="font-bold">⚠️ ${escapeHtml(result.errorMsg)}</p>
+          </div>
+        `;
+      }
+
+      let badgeClass = 'bg-rose-100 text-rose-700 border-rose-200';
+      let badgeText = '× 違う言葉に聞こえました';
+      let boxBg = 'bg-rose-50/70 border-rose-200';
+
+      if (result.score >= 80) {
+        badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        badgeText = '◎ バッチリ通じます！';
+        boxBg = 'bg-emerald-50/70 border-emerald-200';
+      } else if (result.score >= 50) {
+        badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+        badgeText = '△ もう少し！';
+        boxBg = 'bg-amber-50/70 border-amber-200';
+      }
+
+      const targetHighlighted = buildHighlightHtml(result.targetText, result.transcript, 'target');
+      const spokenHighlighted = buildHighlightHtml(result.targetText, result.transcript, 'spoken');
+
+      return `
+        <div class="mt-3 p-3 rounded-xl border ${boxBg} space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-bold border ${badgeClass}">
+              ${badgeText}
+            </span>
+            <span class="font-bold text-stone-700">一致度 ${result.score}%</span>
+          </div>
+          <div class="space-y-1 bg-white/80 rounded-lg p-2 border border-stone-200/70">
+            <p class="text-stone-500">
+              <span class="font-bold text-stone-600">正解：</span>
+              <span class="font-tc text-sm tracking-wide">${targetHighlighted}</span>
+            </p>
+            <p class="text-stone-500">
+              <span class="font-bold text-stone-600">あなたの発音：</span>
+              <span class="font-tc text-sm tracking-wide">${spokenHighlighted || '<span class="text-stone-400">（認識できませんでした）</span>'}</span>
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function stopPronunciationTest() {
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+      }
+      state.recordingTargetId = null;
+      state.recordingContext = null;
+      updateModalMicUI();
+      renderContent();
+    }
+
+    function startPronunciationTest(item, context = 'card') {
+      if (state.recordingTargetId === item.id && activeRecognition) {
+        stopPronunciationTest();
+        return;
+      }
+
+      if (activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+      }
+
+      if (!SpeechRecognitionAPI) {
+        const msg = 'お使いのブラウザは音声認識（発音テスト）に対応していません。Chrome や Safari をお試しください。';
+        state.pronunciationResults[item.id] = { errorMsg: msg };
+        showToast('音声認識に未対応のブラウザです');
+        updateModalMicUI();
+        renderContent();
+        return;
+      }
+
+      try {
+        const recognition = new SpeechRecognitionAPI();
+        recognition.lang = 'zh-TW';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        activeRecognition = recognition;
+        state.recordingTargetId = item.id;
+        state.recordingContext = context;
+        updateModalMicUI();
+        renderContent();
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript || '';
+          const score = calculateSimilarity(item.tc, transcript);
+          state.pronunciationResults[item.id] = {
+            transcript,
+            score,
+            targetText: item.tc,
+            errorMsg: null
+          };
+        };
+
+        recognition.onerror = (event) => {
+          let errMsg = '音声を認識できませんでした。もう一度お試しください。';
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            errMsg = 'マイクの使用が許可されていません。ブラウザの設定でマイク権限をオンにしてください。';
+          } else if (event.error === 'no-speech') {
+            errMsg = '声が聞こえませんでした。マイクに近づいてもう一度話してみてください。';
+          } else if (event.error === 'audio-capture') {
+            errMsg = 'マイクが見つかりませんでした。デバイスの接続をご確認ください。';
+          }
+          state.pronunciationResults[item.id] = { errorMsg: errMsg };
+        };
+
+        recognition.onend = () => {
+          activeRecognition = null;
+          state.recordingTargetId = null;
+          state.recordingContext = null;
+          updateModalMicUI();
+          renderContent();
+        };
+
+        recognition.start();
+      } catch (err) {
+        state.pronunciationResults[item.id] = {
+          errorMsg: '音声認識の開始に失敗しました。少し時間をおいてお試しください。'
+        };
+        activeRecognition = null;
+        state.recordingTargetId = null;
+        state.recordingContext = null;
+        updateModalMicUI();
+        renderContent();
+      }
+    }
+
+    function updateModalMicUI() {
+      const micBtn = document.getElementById('modal-mic-btn');
+      const resultBox = document.getElementById('modal-pronunciation-result');
+      if (!micBtn || !resultBox || !state.modalItem) return;
+
+      const isRecording = state.recordingTargetId === state.modalItem.id;
+      if (isRecording) {
+        micBtn.className = 'w-full bg-rose-600 text-white border border-rose-600 font-bold py-3 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm animate-record';
+        micBtn.innerHTML = '<span>⏹</span> 聞いています…（停止）';
+      } else {
+        micBtn.className = 'w-full bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 font-bold py-3 px-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm';
+        micBtn.innerHTML = '<span>🎤</span> 発音テスト';
+      }
+
+      const result = state.pronunciationResults[state.modalItem.id];
+      if (result) {
+        resultBox.innerHTML = buildResultHtml(result);
+        resultBox.classList.remove('hidden');
+      } else {
+        resultBox.innerHTML = '';
+        resultBox.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. UIレンダリング関数
+    // =========================================================================
+    function renderTabs() {
+      const navContainer = document.getElementById('category-tabs');
+      navContainer.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const isActive = state.activeCategory === cat.id && !state.onlyFavorites;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = cat.label;
+        btn.className = `px-3.5 py-1.5 rounded-full text-sm font-bold whitespace-nowrap transition-all ${
+          isActive
+            ? 'bg-teal-600 text-white shadow-sm'
+            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+        }`;
+        btn.addEventListener('click', () => {
+          state.activeCategory = cat.id;
+          state.onlyFavorites = false;
+          updateUI();
+        });
+        navContainer.appendChild(btn);
+      });
+    }
+
+    function renderFooterToggles() {
+      const btnKana = document.getElementById('toggle-katakana');
+      const btnPinyin = document.getElementById('toggle-pinyin');
+      const btnFav = document.getElementById('toggle-favorites');
+
+      const setToggleStyle = (el, active, activeClasses) => {
+        if (active) {
+          el.className = `flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-bold transition-colors border ${activeClasses}`;
+        } else {
+          el.className = 'flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-xs font-medium transition-colors border bg-stone-50 text-stone-400 border-stone-200';
+        }
+      };
+
+      setToggleStyle(btnKana, state.showKatakana, 'bg-teal-50 text-teal-700 border-teal-300');
+      setToggleStyle(btnPinyin, state.showPinyin, 'bg-teal-50 text-teal-700 border-teal-300');
+      setToggleStyle(btnFav, state.onlyFavorites, 'bg-accent-400/15 text-accent-600 border-accent-400');
+    }
+
+    function renderContent() {
+      const container = document.getElementById('content-container');
+      const countBadge = document.getElementById('phrase-count');
+      container.innerHTML = '';
+
+      // 会話例タブの場合（お気に入りフィルタOFF時）
+      if (state.activeCategory === 'dialog' && !state.onlyFavorites) {
+        countBadge.textContent = `${DIALOGUES.length}シーン`;
+        DIALOGUES.forEach(scene => {
+          const section = document.createElement('section');
+          section.className = 'bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden';
+
+          const header = document.createElement('div');
+          header.className = 'bg-teal-50 border-b border-teal-100 px-4 py-3 flex items-center justify-between gap-2';
+          header.innerHTML = `
+            <h2 class="text-sm font-bold text-teal-800">${escapeHtml(scene.title)}</h2>
+            <span class="text-[11px] font-bold bg-white text-teal-700 px-2.5 py-0.5 rounded-full border border-teal-200 whitespace-nowrap">${escapeHtml(scene.badge)}</span>
+          `;
+          section.appendChild(header);
+
+          const body = document.createElement('div');
+          body.className = 'p-4 space-y-4 bg-stone-50/50';
+
+          scene.messages.forEach(msg => {
+            const isMe = msg.role === 'me';
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+
+            const speakerLabel = document.createElement('span');
+            speakerLabel.className = 'text-[11px] font-medium text-stone-500 mb-1 px-1';
+            speakerLabel.textContent = msg.speaker;
+            wrapper.appendChild(speakerLabel);
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[92%] rounded-2xl px-4 py-3 shadow-sm border ${
+              isMe
+                ? 'bg-teal-600 text-white border-teal-600 rounded-tr-sm'
+                : 'bg-white text-stone-800 border-stone-200 rounded-tl-sm'
+            }`;
+
+            bubble.innerHTML = `
+              <p class="font-tc text-lg font-bold leading-snug">${escapeHtml(msg.tc)}</p>
+              ${state.showPinyin ? `<p class="text-xs mt-1 ${isMe ? 'text-teal-100' : 'text-teal-700'} font-medium">${escapeHtml(msg.pinyin)}</p>` : ''}
+              ${state.showKatakana ? `<p class="text-xs mt-0.5 ${isMe ? 'text-teal-50/90' : 'text-stone-500'}">${escapeHtml(msg.kana)}</p>` : ''}
+              <p class="text-xs mt-1.5 pt-1.5 border-t ${isMe ? 'border-teal-500 text-white/95' : 'border-stone-100 text-stone-600'}">${escapeHtml(msg.jp)}</p>
+            `;
+
+            const playRow = document.createElement('div');
+            playRow.className = `mt-2 flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-start'}`;
+
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = `text-xs font-bold px-2.5 py-1 rounded-full transition-colors flex items-center gap-1 ${
+              isMe
+                ? 'bg-white/20 hover:bg-white/30 text-white'
+                : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+            }`;
+            playBtn.innerHTML = '🔊 再生';
+            playBtn.addEventListener('click', () => speakTaiwanese(msg.tc, 1.0));
+            playRow.appendChild(playBtn);
+
+            bubble.appendChild(playRow);
+            wrapper.appendChild(bubble);
+            body.appendChild(wrapper);
+          });
+
+          section.appendChild(body);
+          container.appendChild(section);
+        });
+        return;
+      }
+
+      // 通常フレーズカード一覧
+      const filtered = state.onlyFavorites
+        ? PHRASES.filter(p => state.favorites.includes(p.id))
+        : PHRASES.filter(p => p.category === state.activeCategory);
+
+      countBadge.textContent = `${filtered.length}件`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-stone-500">
+            <p class="text-3xl mb-2">☆</p>
+            <p class="text-sm font-bold text-stone-700">お気に入りのフレーズがありません</p>
+            <p class="text-xs mt-1">各カードの右上にある「★」をタップして登録しましょう。</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isFav = state.favorites.includes(item.id);
+        const card = document.createElement('article');
+        card.className = 'bg-white rounded-2xl border border-stone-200 shadow-sm p-4 transition-shadow hover:shadow-md relative';
+
+        // 上段：日本語 & お気に入りボタン
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-start justify-between gap-2';
+
+        const jpEl = document.createElement('p');
+        jpEl.className = 'text-xs font-medium text-stone-500 leading-relaxed pt-0.5';
+        jpEl.textContent = item.jp;
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.setAttribute('aria-label', isFav ? 'お気に入り解除' : 'お気に入り登録');
+        favBtn.className = `w-8 h-8 -mt-1 -mr-1 rounded-full flex items-center justify-center text-xl transition-transform active:scale-90 shrink-0 ${
+          isFav ? 'text-accent-500' : 'text-stone-300 hover:text-stone-400'
+        }`;
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.addEventListener('click', () => toggleFavorite(item.id));
+
+        topRow.appendChild(jpEl);
+        topRow.appendChild(favBtn);
+        card.appendChild(topRow);
+
+        // 中段：台湾華語（繁体字）＋ ピンイン ＋ カタカナ（常に明瞭に表示）
+        const textBlock = document.createElement('div');
+        textBlock.className = 'mt-1.5 mb-3 space-y-1';
+
+        const tcEl = document.createElement('p');
+        tcEl.className = 'font-tc text-2xl font-bold text-stone-900 leading-snug tracking-wide break-words';
+        tcEl.textContent = item.tc;
+        textBlock.appendChild(tcEl);
+
+        if (state.showPinyin) {
+          const pinyinEl = document.createElement('p');
+          pinyinEl.className = 'text-sm font-medium text-teal-700 leading-snug';
+          pinyinEl.textContent = item.pinyin;
+          textBlock.appendChild(pinyinEl);
+        }
+
+        if (state.showKatakana) {
+          const kanaEl = document.createElement('p');
+          kanaEl.className = 'text-xs text-slate-500 leading-snug';
+          kanaEl.textContent = item.kana;
+          textBlock.appendChild(kanaEl);
+        }
+
+        card.appendChild(textBlock);
+
+        // 下段：操作ボタン（再生 / ゆっくり / 拡大表示）
+        const actionRow = document.createElement('div');
+        actionRow.className = 'flex items-center gap-2 pt-2.5 border-t border-stone-100';
+
+        const btnNormal = document.createElement('button');
+        btnNormal.type = 'button';
+        btnNormal.className = 'flex-1 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-xs font-bold py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1';
+        btnNormal.innerHTML = '<span>🔊</span> 再生';
+        btnNormal.addEventListener('click', () => speakTaiwanese(item.tc, 1.0));
+
+        const btnSlow = document.createElement('button');
+        btnSlow.type = 'button';
+        btnSlow.className = 'flex-1 bg-accent-500 hover:bg-accent-600 active:scale-[0.98] text-white text-xs font-bold py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1';
+        btnSlow.innerHTML = '<span>🐢</span> ゆっくり';
+        btnSlow.addEventListener('click', () => speakTaiwanese(item.tc, 0.65));
+
+        const btnZoom = document.createElement('button');
+        btnZoom.type = 'button';
+        btnZoom.className = 'flex-1 bg-stone-100 hover:bg-stone-200 active:scale-[0.98] text-stone-700 text-xs font-bold py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1 border border-stone-200';
+        btnZoom.innerHTML = '<span>🔍</span> 拡大表示';
+        btnZoom.addEventListener('click', () => openZoomModal(item));
+
+        actionRow.appendChild(btnNormal);
+        actionRow.appendChild(btnSlow);
+        actionRow.appendChild(btnZoom);
+        card.appendChild(actionRow);
+
+        // 発音テストボタン
+        const isRecording = state.recordingTargetId === item.id;
+        const micRow = document.createElement('div');
+        micRow.className = 'mt-2';
+
+        const btnMic = document.createElement('button');
+        btnMic.type = 'button';
+        if (isRecording) {
+          btnMic.className = 'w-full bg-rose-600 text-white border border-rose-600 text-xs font-bold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 animate-record';
+          btnMic.innerHTML = '<span>⏹</span> 聞いています…（停止）';
+        } else {
+          btnMic.className = 'w-full bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 text-xs font-bold py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5';
+          btnMic.innerHTML = '<span>🎤</span> 発音テスト';
+        }
+        btnMic.addEventListener('click', () => startPronunciationTest(item, 'card'));
+        micRow.appendChild(btnMic);
+        card.appendChild(micRow);
+
+        // 発音テスト結果表示
+        const testResult = state.pronunciationResults[item.id];
+        if (testResult) {
+          const resultWrapper = document.createElement('div');
+          resultWrapper.innerHTML = buildResultHtml(testResult);
+          card.appendChild(resultWrapper);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.includes(id)) {
+        state.favorites = state.favorites.filter(favId => favId !== id);
+      } else {
+        state.favorites.push(id);
+      }
+      saveFavorites();
+      renderContent();
+    }
+
+    // =========================================================================
+    // 6. 拡大表示モーダル
+    // =========================================================================
+    function openZoomModal(item) {
+      state.modalItem = item;
+      document.getElementById('modal-jp-text').textContent = item.jp;
+      document.getElementById('modal-tc-text').textContent = item.tc;
+      document.getElementById('modal-pinyin-text').textContent = item.pinyin;
+      document.getElementById('modal-kana-text').textContent = item.kana;
+      updateModalMicUI();
+      document.getElementById('zoom-modal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeZoomModal() {
+      if (state.recordingContext === 'modal') {
+        stopPronunciationTest();
+      }
+      document.getElementById('zoom-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      state.modalItem = null;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function updateUI() {
+      renderTabs();
+      renderFooterToggles();
+      renderContent();
+    }
+
+    // =========================================================================
+    // 7. イベント登録 & 初期化
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('toggle-katakana').addEventListener('click', () => {
+        state.showKatakana = !state.showKatakana;
+        updateUI();
+      });
+
+      document.getElementById('toggle-pinyin').addEventListener('click', () => {
+        state.showPinyin = !state.showPinyin;
+        updateUI();
+      });
+
+      document.getElementById('toggle-favorites').addEventListener('click', () => {
+        state.onlyFavorites = !state.onlyFavorites;
+        updateUI();
+      });
+
+      document.getElementById('close-modal-btn').addEventListener('click', closeZoomModal);
+      document.getElementById('zoom-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'zoom-modal') closeZoomModal();
+      });
+
+      document.getElementById('modal-speak-normal').addEventListener('click', () => {
+        if (state.modalItem) speakTaiwanese(state.modalItem.tc, 1.0);
+      });
+
+      document.getElementById('modal-speak-slow').addEventListener('click', () => {
+        if (state.modalItem) speakTaiwanese(state.modalItem.tc, 0.65);
+      });
+
+      document.getElementById('modal-mic-btn').addEventListener('click', () => {
+        if (state.modalItem) startPronunciationTest(state.modalItem, 'modal');
+      });
+
+      updateUI();
+    });
+  </script>
+</body>
+</html>

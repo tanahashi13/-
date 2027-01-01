@@ -177,6 +177,7 @@
           <div class="text-xs text-slate-600">認識結果: <span id="s-recognized" class="font-zh font-bold text-slate-900"></span></div>
           <div id="s-pass-msg" class="text-xs font-bold"></div>
           <div id="s-res-grammar" class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 text-left leading-relaxed"></div>
+          <div id="s-res-tone-panel" class="text-left"></div>
           <div class="flex gap-2 pt-1">
             <button id="s-btn-master" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm active:scale-95">✓ マスター済みにする</button>
             <button id="s-btn-next" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold shadow-sm active:scale-95">次へ →</button>
@@ -1258,6 +1259,7 @@
         document.getElementById('s-pass-msg').textContent = pass ? '🎉 合格！通じる発音です' : 'もう少し！お手本を聞いて再挑戦しましょう';
         document.getElementById('s-pass-msg').className = `text-xs font-bold ${pass ? 'text-emerald-700' : 'text-rose-700'}`;
         document.getElementById('s-res-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${currentSpeakItem.grammar || '（文法解説は登録されていません）'}`;
+        renderToneEnhancementPanel('s-res-tone-panel', currentSpeakItem.zh, currentSpeakItem.pinyin);
         document.getElementById('s-btn-master').classList.toggle('hidden', !pass);
         res.classList.remove('hidden');
       };

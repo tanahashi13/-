@@ -175,8 +175,13 @@
         <div id="s-result" class="hidden rounded-xl p-4 border space-y-2.5 text-center">
           <div id="s-score" class="text-2xl font-bold"></div>
           <div class="text-xs text-slate-600">認識結果: <span id="s-recognized" class="font-zh font-bold text-slate-900"></span></div>
+          <div id="s-rec-chars" class="flex flex-wrap justify-center gap-1.5 pt-0.5"></div>
           <div id="s-pass-msg" class="text-xs font-bold"></div>
-          <div id="s-res-pinyin" class="text-xs font-semibold text-amber-800 bg-amber-50/70 border border-amber-200 rounded-lg px-2.5 py-1.5 inline-block"></div>
+          <div class="bg-white/90 border border-amber-200 rounded-lg px-3 py-2 space-y-0.5 text-center">
+            <div class="text-[10px] font-bold text-slate-400">お手本（台湾華語）</div>
+            <div id="s-res-zh" class="text-lg font-bold font-zh text-slate-900"></div>
+            <div id="s-res-pinyin" class="text-xs font-semibold text-amber-800"></div>
+          </div>
           <div id="s-res-grammar" class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 text-left leading-relaxed"></div>
           <div id="s-res-tone-panel" class="text-left"></div>
           <div class="flex gap-2 pt-1">
@@ -1259,7 +1264,33 @@
         document.getElementById('s-recognized').textContent = transcript;
         document.getElementById('s-pass-msg').textContent = pass ? '🎉 合格！通じる発音です' : 'もう少し！お手本を聞いて再挑戦しましょう';
         document.getElementById('s-pass-msg').className = `text-xs font-bold ${pass ? 'text-emerald-700' : 'text-rose-700'}`;
-        document.getElementById('s-res-pinyin').textContent = `ピンイン: ${currentSpeakItem.pinyin || '-'}`;
+        // 認識された発音のピンイン・声調カードを描画
+        const recBox = document.getElementById('s-rec-chars');
+        recBox.innerHTML = '';
+        const recChars = [...transcript].filter(ch => !/[\s，。？！、,.?!]/.test(ch));
+        const recItems = recChars.map(ch => {
+          const py = CHAR_PINYIN_MAP[ch] || '—';
+          const tone = detectTone(py);
+          return { ch, py, tone };
+        });
+        recItems.forEach((it, idx) => {
+          const thirdMode = resolveThirdToneMode(recItems, idx);
+          const levels = getToneContourLevels(it.tone.num, thirdMode || 'half');
+          const tagLabel = thirdMode === 'sandhi2' ? ' 2化' : (thirdMode === 'full' ? ' フル3' : (thirdMode === 'half' ? ' 半3' : ''));
+          const arrowLabel = thirdMode === 'sandhi2' ? '↗' : (thirdMode === 'half' ? '↘' : it.tone.arrow);
+          const card = document.createElement('div');
+          card.className = `flex flex-col items-center justify-between min-w-[52px] px-2 py-1.5 rounded-lg border ${it.tone.cls}`;
+          card.innerHTML = `
+            <span class="text-[10px] font-bold">${it.py}</span>
+            <span class="text-lg font-bold font-zh leading-tight text-slate-900">${it.ch}</span>
+            <span class="text-[9px] font-bold">${it.tone.label} ${arrowLabel}</span>
+            <span class="text-[8px] opacity-80">${levels.join('→')}${tagLabel}</span>
+          `;
+          recBox.appendChild(card);
+        });
+
+        document.getElementById('s-res-zh').textContent = currentSpeakItem.zh;
+        document.getElementById('s-res-pinyin').textContent = currentSpeakItem.pinyin || '-';
         document.getElementById('s-res-grammar').innerHTML = `<span class="font-bold">💡 文法ポイント：</span>${currentSpeakItem.grammar || '（文法解説は登録されていません）'}`;
         renderToneEnhancementPanel('s-res-tone-panel', currentSpeakItem.zh, currentSpeakItem.pinyin);
         document.getElementById('s-btn-master').classList.toggle('hidden', !pass);

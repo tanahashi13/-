@@ -59,8 +59,8 @@
       </div>
       <div class="flex items-center gap-1.5 text-xs font-semibold shrink-0">
         <button id="hdr-base-voice-btn" type="button" title="地声基準（3）の目安音" class="px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">♪ 基準3</button>
-        <span id="hdr-l-badge" class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">👂 0/40</span>
-        <span id="hdr-s-badge" class="px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🎤 0/40</span>
+        <span id="hdr-l-badge" class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">👂 0/100</span>
+        <span id="hdr-s-badge" class="px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🎤 0/100</span>
       </div>
     </div>
   </header>
@@ -319,14 +319,14 @@
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
             <div class="text-[11px] text-emerald-700 font-semibold">👂 リスニング習得</div>
-            <div id="dash-l-text" class="text-lg font-bold text-emerald-800">0 / 40</div>
+            <div id="dash-l-text" class="text-lg font-bold text-emerald-800">0 / 100</div>
             <div class="w-full h-1.5 bg-emerald-200 rounded-full mt-1.5 overflow-hidden">
               <div id="dash-l-bar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
             </div>
           </div>
           <div class="bg-amber-50 rounded-xl p-3 border border-amber-100">
             <div class="text-[11px] text-amber-700 font-semibold">🎤 スピーキング習得</div>
-            <div id="dash-s-text" class="text-lg font-bold text-amber-800">0 / 40</div>
+            <div id="dash-s-text" class="text-lg font-bold text-amber-800">0 / 100</div>
             <div class="w-full h-1.5 bg-amber-200 rounded-full mt-1.5 overflow-hidden">
               <div id="dash-s-bar" class="h-full bg-amber-500 transition-all" style="width:0%"></div>
             </div>
@@ -422,7 +422,7 @@
 
   <script>
     // =========================================================================
-    // 1. Default 40 Practical Taiwanese Mandarin Phrases (with Grammar Notes)
+    // 1. Default 100 Practical Taiwanese Mandarin Phrases (with Grammar Notes)
     // =========================================================================
     const DEFAULT_PHRASES = [
       // 聞き返し・サバイバル (10)
@@ -471,7 +471,75 @@
       { id: 37, cat: '外出・あいさつ・返答', jp: '写真を撮ってもらえますか？', zh: '可以幫我拍照嗎？', pinyin: 'kě yǐ bāng wǒ pāi zhào ma?', kana: 'クーイー バン ウォ パイヂャオ マ？', grammar: '可以（〜できる）＋幫我（私のために）＋拍照（写真を撮る）＋嗎。「幫我〜」は超便利です。' },
       { id: 38, cat: '外出・あいさつ・返答', jp: 'どこへ行きますか？', zh: '要去哪裡？', pinyin: 'yào qù nǎ lǐ?', kana: 'ヤオ チュー ナーリー？', grammar: '要（〜するつもり）＋去（行く）＋哪裡（どこ）。ホストファミリーによく聞かれる質問です。' },
       { id: 39, cat: '外出・あいさつ・返答', jp: '少し散歩してきます', zh: '我去散步一下', pinyin: 'wǒ qù sàn bù yī xià', kana: 'ウォ チュー サンブー イーシャー', grammar: '我（私）＋去（行く）＋散步（散歩）＋一下（ちょっと）。気軽に出かける時に使います。' },
-      { id: 40, cat: '外出・あいさつ・返答', jp: 'また明日！', zh: '明天見！', pinyin: 'míng tiān jiàn!', kana: 'ミンティエン ジエン！', grammar: '明天（明日）＋見（会う）。「時間＋見」で「また〜にね！」が作れます。' }
+      { id: 40, cat: '外出・あいさつ・返答', jp: 'また明日！', zh: '明天見！', pinyin: 'míng tiān jiàn!', kana: 'ミンティエン ジエン！', grammar: '明天（明日）＋見（会う）。「時間＋見」で「また〜にね！」が作れます。' },
+
+      // 聞き返し・サバイバル (追加15 → 計25)
+      { id: 41, cat: '聞き返し・サバイバル', jp: 'もう少しはっきり言ってもらえますか？', zh: '可以說清楚一點嗎？', pinyin: 'kě yǐ shuō qīng chǔ yī diǎn ma?', kana: 'クーイー シュオ チンチュー イーディエン マ？', grammar: '可以（〜できますか）＋說清楚（はっきり言う）＋一點（少し）＋嗎。聞き取りにくい時に便利です。' },
+      { id: 42, cat: '聞き返し・サバイバル', jp: 'わかりました、ありがとうございます', zh: '我懂了，謝謝你', pinyin: 'wǒ dǒng le, xiè xie nǐ', kana: 'ウォ ドン ラ、シエシエ ニー', grammar: '懂（理解する）＋了（変化・完了）。相手の説明が納得できた時の自然な返答です。' },
+      { id: 43, cat: '聞き返し・サバイバル', jp: '少しだけわかります', zh: '我懂一點點', pinyin: 'wǒ dǒng yī diǎn diǎn', kana: 'ウォ ドン イーディエンディエン', grammar: '一點點（ほんの少し）を動詞の後ろに置いて程度を表します。' },
+      { id: 44, cat: '聞き返し・サバイバル', jp: '中国語で何と言いますか？', zh: '中文怎麼說？', pinyin: 'zhōng wén zěn me shuō?', kana: 'ヂョンウェン ゼンマ シュオ？', grammar: '中文（中国語）＋怎麼說（どう言う？）。スマホで日本語を見せながら聞くと便利です。' },
+      { id: 45, cat: '聞き返し・サバイバル', jp: 'ちょっと見てもいいですか？', zh: '可以看一下嗎？', pinyin: 'kě yǐ kàn yī xià ma?', kana: 'クーイー カン イーシャー マ？', grammar: '看一下（ちょっと見る）。許可を求める時の柔らかい表現です。' },
+      { id: 46, cat: '聞き返し・サバイバル', jp: '英語は話せますか？', zh: '你會說英文嗎？', pinyin: 'nǐ huì shuō yīng wén ma?', kana: 'ニー ホェイ シュオ インウェン マ？', grammar: '會（〜できる／習得能力）＋說英文（英語を話す）＋嗎。' },
+      { id: 47, cat: '聞き返し・サバイバル', jp: '日本語がわかる人はいますか？', zh: '這裡有人會日文嗎？', pinyin: 'zhè lǐ yǒu rén huì rì wén ma?', kana: 'ヂェリー ヨウ レン ホェイ リーウェン マ？', grammar: '這裡（ここ）＋有人（人がいる）＋會日文（日本語ができる）＋嗎。' },
+      { id: 48, cat: '聞き返し・サバイバル', jp: '忘れました', zh: '我忘記了', pinyin: 'wǒ wàng jì le', kana: 'ウォ ワンジー ラ', grammar: '忘記（忘れる）＋了（完了）。物の場所や単語を忘れた時にそのまま使えます。' },
+      { id: 49, cat: '聞き返し・サバイバル', jp: 'スマホで調べてもいいですか？', zh: '我可以用手機查一下嗎？', pinyin: 'wǒ kě yǐ yòng shǒu jī chá yī xià ma?', kana: 'ウォ クーイー ヨン ショウジー チャー イーシャー マ？', grammar: '用手機（スマホを使って）＋查一下（ちょっと調べる）。' },
+      { id: 50, cat: '聞き返し・サバイバル', jp: '写真を見せてもいいですか？', zh: '可以給你看照片嗎？', pinyin: 'kě yǐ gěi nǐ kàn zhào piàn ma?', kana: 'クーイー ゲイ ニー カン ヂャオピエン マ？', grammar: '給你看（あなたに見せる）＋照片（写真）。「給＋人＋動詞」の定番パターンです。' },
+      { id: 51, cat: '聞き返し・サバイバル', jp: '問題ありません', zh: '沒問題', pinyin: 'méi wèn tí', kana: 'メイ ウェンティー', grammar: '沒（ない）＋問題（問題）。承諾や「大丈夫！」の場面でよく使います。' },
+      { id: 52, cat: '聞き返し・サバイバル', jp: '本当ですか？', zh: '真的嗎？', pinyin: 'zhēn de ma?', kana: 'ヂェンダ マ？', grammar: '真的（本当）＋嗎（疑問）。会話の相づちとして毎日使います。' },
+      { id: 53, cat: '聞き返し・サバイバル', jp: 'わかりましたか？', zh: '你聽懂了嗎？', pinyin: 'nǐ tīng dǒng le ma?', kana: 'ニー ティン ドン ラ マ？', grammar: '聽懂（聞いて理解する）＋了＋嗎。自分の台湾華語が通じたか確認する時に使えます。' },
+      { id: 54, cat: '聞き返し・サバイバル', jp: 'この発音は合っていますか？', zh: '這個發音對嗎？', pinyin: 'zhè ge fā yīn duì ma?', kana: 'ヂェガ ファーイン ドゥエイ マ？', grammar: '發音（発音）＋對（正しい）＋嗎。ホストファミリーに発音チェックをお願いする一言です。' },
+      { id: 55, cat: '聞き返し・サバイバル', jp: 'ゆっくり話してくれてありがとう', zh: '謝謝你說這麼慢', pinyin: 'xiè xie nǐ shuō zhè me màn', kana: 'シエシエ ニー シュオ ヂェマ マン', grammar: '謝謝你（ありがとう）＋說這麼慢（こんなにゆっくり話してくれて）。' },
+
+      // 食卓 (追加15 → 計25)
+      { id: 56, cat: '食卓', jp: 'いい匂い！', zh: '好香喔！', pinyin: 'hǎo xiāng o!', kana: 'ハオ シャン オー！', grammar: '好＋形容詞（とても〜）＋喔（語気助詞）。料理が運ばれてきた時の定番コメントです。' },
+      { id: 57, cat: '食卓', jp: 'おかわりしてもいいですか？', zh: '可以再盛一碗嗎？', pinyin: 'kě yǐ zài chéng yī wǎn ma?', kana: 'クーイー ザイ チェン イーワン マ？', grammar: '再（もう一回）＋盛一碗（一杯よそう）。ご飯やスープのおかわりに使えます。' },
+      { id: 58, cat: '食卓', jp: '私はパクチーが苦手です', zh: '我不敢吃香菜', pinyin: 'wǒ bù gǎn chī xiāng cài', kana: 'ウォ ブガン チー シャンツァイ', grammar: '不敢吃（食べる勇気がない＝苦手で食べられない）。台湾では「不喜歡」よりよく使います。' },
+      { id: 59, cat: '食卓', jp: '甘くて美味しいです', zh: '甜甜的很好吃', pinyin: 'tián tián de hěn hǎo chī', kana: 'ティエンティエンダ ヘン ハオチー', grammar: '形容詞を重ねて「〜的」にすると「甘くて〜」と優しいニュアンスになります。' },
+      { id: 60, cat: '食卓', jp: '熱いですか？', zh: '會不會燙？', pinyin: 'huì bù huì tàng?', kana: 'ホェイ ブ ホェイ タン？', grammar: '會不會（〜ですか？）＋燙（食べ物が熱い・ヤケドするほど熱い）。' },
+      { id: 61, cat: '食卓', jp: '冷たい飲み物が欲しいです', zh: '我想喝冰的飲料', pinyin: 'wǒ xiǎng hē bīng de yǐn liào', kana: 'ウォ シャン フー ビンダ インリャオ', grammar: '想喝（飲みたい）＋冰的（冷たい）＋飲料（飲み物）。' },
+      { id: 62, cat: '食卓', jp: '氷なしでお願いします', zh: '去冰，謝謝', pinyin: 'qù bīng, xiè xie', kana: 'チュービン、シエシエ', grammar: '去冰（氷抜き）。ドリンクスタンドで「去冰」「微冰」は超必須ワードです。' },
+      { id: 63, cat: '食卓', jp: 'お箸をもう一膳ください', zh: '可以再給我一雙筷子嗎？', pinyin: 'kě yǐ zài gěi wǒ yī shuāng kuài zi ma?', kana: 'クーイー ザイ ゲイ ウォ イーシュアン クァイズ マ？', grammar: '一雙（一膳／ペアの量詞）＋筷子（お箸）。' },
+      { id: 64, cat: '食卓', jp: 'これは何の料理ですか？', zh: '這是什麼菜？', pinyin: 'zhè shì shén me cài?', kana: 'ヂェ シー シェンマ ツァイ？', grammar: '菜は「野菜」だけでなく「料理・おかず」の意味でもよく使います。' },
+      { id: 65, cat: '食卓', jp: 'アレルギーはありません', zh: '我沒有過敏', pinyin: 'wǒ méi yǒu guò mǐn', kana: 'ウォ メイヨウ グォミン', grammar: '沒有（ない）＋過敏（アレルギー）。ホームステイ初日に伝えておくと安心です。' },
+      { id: 66, cat: '食卓', jp: 'もう飲めません／お腹タプタプ', zh: '我喝不下了', pinyin: 'wǒ hē bù xià le', kana: 'ウォ フー ブシャー ラ', grammar: '動詞＋不下（これ以上入らない）。「吃不下」なら「もう食べられない」になります。' },
+      { id: 67, cat: '食卓', jp: 'しょっぱいですか？', zh: '會不會太鹹？', pinyin: 'huì bù huì tài xián?', kana: 'ホェイ ブ ホェイ タイ シエン？', grammar: '太鹹（しょっぱすぎる）。味を確認する時によく使います。' },
+      { id: 68, cat: '食卓', jp: 'お茶をありがとう', zh: '謝謝你的茶', pinyin: 'xiè xie nǐ de chá', kana: 'シエシエ ニーダ チャー', grammar: '謝謝你的＋名詞で「〜をありがとう」が作れます。' },
+      { id: 69, cat: '食卓', jp: '一緒に食べましょう', zh: '我們一起吃吧', pinyin: 'wǒ men yī qǐ chī ba', kana: 'ウォメン イーチー チー バ', grammar: '一起（一緒に）＋動詞＋吧（〜しましょう）。' },
+      { id: 70, cat: '食卓', jp: '片付けを手伝いますね', zh: '我來幫忙收一下', pinyin: 'wǒ lái bāng máng shōu yī xià', kana: 'ウォ ライ バンマン ショウ イーシャー', grammar: '我來（私が〜します）＋幫忙（手伝う）＋收一下（ちょっと片付ける）。' },
+
+      // 生活・ホームステイ (追加15 → 計25)
+      { id: 71, cat: '生活・ホームステイ', jp: 'エアコンをつけてもいいですか？', zh: '可以開冷氣嗎？', pinyin: 'kě yǐ kāi lěng qì ma?', kana: 'クーイー カイ レンチー マ？', grammar: '開（スイッチを入れる）＋冷氣（エアコン）。台湾では「空調」より「冷氣」が一般的です。' },
+      { id: 72, cat: '生活・ホームステイ', jp: 'エアコンを消してもいいですか？', zh: '可以關冷氣嗎？', pinyin: 'kě yǐ guān lěng qì ma?', kana: 'クーイー グァン レンチー マ？', grammar: '關（消す・閉める）＋冷氣。電気やテレビにも同じ「開／關」が使えます。' },
+      { id: 73, cat: '生活・ホームステイ', jp: 'Wi-Fiのパスワードを教えてください', zh: '可以告訴我Wi-Fi密碼嗎？', pinyin: 'kě yǐ gào su wǒ Wi-Fi mì mǎ ma?', kana: 'クーイー ガオス ウォ ワイファイ ミーマー マ？', grammar: '告訴我（私に教えて）＋密碼（パスワード）。' },
+      { id: 74, cat: '生活・ホームステイ', jp: '充電してもいいですか？', zh: '可以在這裡充電嗎？', pinyin: 'kě yǐ zài zhè lǐ chōng diàn ma?', kana: 'クーイー ザイ ヂェリー チョンディエン マ？', grammar: '在這裡（ここで）＋充電（充電する）。' },
+      { id: 75, cat: '生活・ホームステイ', jp: 'ドライヤーはどこにありますか？', zh: '吹風機在哪裡？', pinyin: 'chuī fēng jī zài nǎ lǐ?', kana: 'チュエイフォンジー ザイ ナーリー？', grammar: '吹風機（ドライヤー）＋在哪裡（どこにある？）。' },
+      { id: 76, cat: '生活・ホームステイ', jp: 'タオルを1枚もらえますか？', zh: '可以給我一條毛巾嗎？', pinyin: 'kě yǐ gěi wǒ yī tiáo máo jīn ma?', kana: 'クーイー ゲイ ウォ イーティャオ マオジン マ？', grammar: '一條（細長い物の量詞）＋毛巾（タオル）。' },
+      { id: 77, cat: '生活・ホームステイ', jp: 'ゴミはどこに捨てればいいですか？', zh: '垃圾要丟哪裡？', pinyin: 'lè sè yào diū nǎ lǐ?', kana: 'ルーサー ヤオ ディウ ナーリー？', grammar: '台湾華語では「垃圾」を「lè sè（ルーサー）」と発音します。「丟」は「捨てる」。' },
+      { id: 78, cat: '生活・ホームステイ', jp: '鍵は閉めました', zh: '門鎖好了', pinyin: 'mén suǒ hǎo le', kana: 'メン スオ ハオ ラ', grammar: '鎖好（しっかり鍵をかける）＋了（完了）。' },
+      { id: 79, cat: '生活・ホームステイ', jp: '少し寒いです', zh: '有一點冷', pinyin: 'yǒu yī diǎn lěng', kana: 'ヨウ イーディエン レン', grammar: '有一點（少し）＋形容詞（冷＝寒い）。空調の温度調整を頼む時に使えます。' },
+      { id: 80, cat: '生活・ホームステイ', jp: '少し暑いです', zh: '有一點熱', pinyin: 'yǒu yī diǎn rè', kana: 'ヨウ イーディエン ルー', grammar: '有一點（少し）＋熱（暑い）。' },
+      { id: 81, cat: '生活・ホームステイ', jp: '部屋がとても綺麗ですね', zh: '房間很乾淨', pinyin: 'fáng jiān hěn gān jìng', kana: 'ファンジエン ヘン ガンジン', grammar: '房間（部屋）＋很乾淨（とても清潔・綺麗）。' },
+      { id: 82, cat: '生活・ホームステイ', jp: '先にシャワーを浴びていいですよ', zh: '你先洗沒關係', pinyin: 'nǐ xiān xǐ méi guān xi', kana: 'ニー シエン シー メイグァンシ', grammar: '先（先に）＋洗（洗う／シャワーを浴びる）＋沒關係（大丈夫・構わない）。' },
+      { id: 83, cat: '生活・ホームステイ', jp: '明日の朝は7時に起きます', zh: '我明天早上七點起床', pinyin: 'wǒ míng tiān zǎo shàng qī diǎn qǐ chuáng', kana: 'ウォ ミンティエン ザオシャン チーディエン チーチュアン', grammar: '時間（明天早上七點）を動詞（起床）の前に並べます。' },
+      { id: 84, cat: '生活・ホームステイ', jp: '今日はよく眠れました', zh: '昨天睡得很好', pinyin: 'zuó tiān shuì de hěn hǎo', kana: 'ズオティエン シュエイダ ヘン ハオ', grammar: '睡得很好（とてもよく眠れた）。朝の挨拶に添えると喜ばれます。' },
+      { id: 85, cat: '生活・ホームステイ', jp: 'お世話になります／ありがとう', zh: '麻煩你了', pinyin: 'má fán nǐ le', kana: 'マーファン ニー ラ', grammar: '麻煩（手数をかける）＋你了。何かお願いした時の丁寧な「お願いします・ありがとう」です。' },
+
+      // 外出・あいさつ・返答 (追加15 → 計25)
+      { id: 86, cat: '外出・あいさつ・返答', jp: 'お久しぶりです', zh: '好久不見', pinyin: 'hǎo jiǔ bù jiàn', kana: 'ハオジウ ブジエン', grammar: '好久（長い間）＋不見（会っていない）。「好」と「久」は3声+3声なので「好」が2声化（3→5）します。' },
+      { id: 87, cat: '外出・あいさつ・返答', jp: 'はじめまして', zh: '很高興認識你', pinyin: 'hěn gāo xìng rèn shí nǐ', kana: 'ヘン ガオシン レンシー ニー', grammar: '很高興（とても嬉しい）＋認識你（あなたと知り合えて）。' },
+      { id: 88, cat: '外出・あいさつ・返答', jp: '気をつけてね', zh: '路上小心', pinyin: 'lù shàng xiǎo xīn', kana: 'ルーシャン シャオシン', grammar: '路上（道中で）＋小心（気をつけて）。見送り・別れ際の定番です。' },
+      { id: 89, cat: '外出・あいさつ・返答', jp: 'これをお願いします（注文）', zh: '我要這個', pinyin: 'wǒ yào zhè ge', kana: 'ウォ ヤオ ヂェガ', grammar: '要（欲しい・これにする）＋這個（これ）。指差しでそのまま注文できます。' },
+      { id: 90, cat: '外出・あいさつ・返答', jp: '袋はいりません', zh: '不用袋子，謝謝', pinyin: 'bù yòng dài zi, xiè xie', kana: 'ブヨン ダイズ、シエシエ', grammar: '不用（いらない・不要）＋袋子（レジ袋）。台湾では袋が有料なので毎日使います。' },
+      { id: 91, cat: '外出・あいさつ・返答', jp: 'カードは使えますか？', zh: '可以刷卡嗎？', pinyin: 'kě yǐ shuā kǎ ma?', kana: 'クーイー シュアカー マ？', grammar: '刷卡（カード決済する）＋嗎。現金のみのお店か確認する時に便利です。' },
+      { id: 92, cat: '外出・あいさつ・返答', jp: '駅までどのくらいかかりますか？', zh: '到車站要多久？', pinyin: 'dào chē zhàn yào duō jiǔ?', kana: 'ダオ チェーヂャン ヤオ ドゥオジウ？', grammar: '到車站（駅まで）＋要多久（どのくらい時間がかかる？）。' },
+      { id: 93, cat: '外出・あいさつ・返答', jp: '歩いて行けますか？', zh: '走路可以到嗎？', pinyin: 'zǒu lù kě yǐ dào ma?', kana: 'ゾウルー クーイー ダオ マ？', grammar: '走路（歩く）＋可以到（到着できる）＋嗎。' },
+      { id: 94, cat: '外出・あいさつ・返答', jp: 'ここで降ります', zh: '我在這裡下車', pinyin: 'wǒ zài zhè lǐ xià chē', kana: 'ウォ ザイ ヂェリー シャーチェー', grammar: '在這裡（ここで）＋下車（降りる）。タクシーやバスで使える一言です。' },
+      { id: 95, cat: '外出・あいさつ・返答', jp: '右に曲がってください', zh: '請右轉', pinyin: 'qǐng yòu zhuǎn', kana: 'チン ヨウヂュアン', grammar: '請＋方向＋轉。左なら「左轉（zuǒ zhuǎn）」、まっすぐなら「直走（zhí zǒu）」。' },
+      { id: 96, cat: '外出・あいさつ・返答', jp: '台湾は本当に楽しいです', zh: '台灣真的很好玩', pinyin: 'tái wān zhēn de hěn hǎo wán', kana: 'タイワン ヂェンダ ヘン ハオワン', grammar: '真的（本当に）＋很好玩（とても楽しい／遊びがいがある）。' },
+      { id: 97, cat: '外出・あいさつ・返答', jp: '天気がいいですね', zh: '今天天氣很好', pinyin: 'jīn tiān tiān qì hěn hǎo', kana: 'ジンティエン ティエンチー ヘン ハオ', grammar: '今天（今日）＋天氣（天気）＋很好（とても良い）。' },
+      { id: 98, cat: '外出・あいさつ・返答', jp: '傘を持っていったほうがいいですか？', zh: '需要帶傘嗎？', pinyin: 'xū yào dài sǎn ma?', kana: 'シューヤオ ダイ サン マ？', grammar: '需要（必要？）＋帶傘（傘を持つ）＋嗎。' },
+      { id: 99, cat: '外出・あいさつ・返答', jp: '一緒に写真を撮りましょう', zh: '我們一起拍照吧', pinyin: 'wǒ men yī qǐ pāi zhào ba', kana: 'ウォメン イーチー パイヂャオ バ', grammar: '一起（一緒に）＋拍照（写真を撮る）＋吧（〜しよう）。' },
+      { id: 100, cat: '外出・あいさつ・返答', jp: '本当にありがとうございました！', zh: '真的非常謝謝你們！', pinyin: 'zhēn de fēi cháng xiè xie nǐ men!', kana: 'ヂェンダ フェイチャン シエシエ ニーメン！', grammar: '真的非常（本当にとても）＋謝謝你們（皆さんありがとう）。ホームステイのお別れに使える一言です。' }
     ];
 
     // 10 Common Host Family Q&A Scenarios (with Grammar Notes)
